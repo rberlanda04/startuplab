@@ -1,0 +1,152 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isProfessor(uid) {
+      return exists(/databases/$(database)/documents/professores/$(uid));
+    }
+
+    function turmaProfessorId(turmaId) {
+      return get(/databases/$(database)/documents/turmas/$(turmaId)).data.professorId;
+    }
+
+    function equipeUids(equipeId) {
+      return get(/databases/$(database)/documents/equipes/$(equipeId)).data.integranteUids;
+    }
+
+    function equipeProfessorId(equipeId) {
+      return get(/databases/$(database)/documents/equipes/$(equipeId)).data.professorId;
+    }
+
+    // O id de uma entrega é sempre "{equipeId}_{etapaId}" (ver src/pages/EtapaDetail.jsx
+    // e EquipeReview.jsx) — extrair o equipeId do próprio id deixa a regra de leitura
+    // válida mesmo quando a entrega ainda não existe (aluno abrindo a etapa pela
+    // primeira vez). Ler `resource.data` de um documento inexistente derruba a regra.
+    function equipeIdDaEntrega(entregaId) {
+      return entregaId.split('_')[0];
+    }
+
+    // Só chamar depois de já ter descartado a hipótese de professor: um
+    // professor não tem documento em /alunos, e get() num documento
+    // inexistente derruba a regra inteira (mesmo dentro de um ||).
+    function alunoTurmaId() {
+      return get(/databases/$(database)/documents/alunos/$(request.auth.uid)).data.turmaId;
+    }
+
+    // ---- professores ----
+    match /professores/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // ---- alunos ----
+    match /alunos/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isProfessor(request.auth.uid));
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // ---- turmas ----
+    // O código não é um segredo (é feito para ser compartilhado em sala);
+    // nenhum dado sensível de aluno vive neste documento.
+    match /turmas/{turmaId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && isProfessor(request.auth.uid)
+        && request.resource.data.professorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.professorId == request.auth.uid;
+    }
+
+    // ---- equipes ----
+    // O Firestore só aceita uma LISTA (list/onSnapshot) se a regra conseguir
+    // provar a permissão usando apenas o campo que a própria consulta filtra
+    // (mais dados que não dependem do documento, como request.auth) — mesmo
+    // que a checagem seja uma comparação direta, sem get(). Por isso cada
+    // clause abaixo "anda" a partir do campo certo para a consulta que a usa:
+    // turmaId (matriz do professor) ou o próprio uid do aluno (lista de
+    // equipes pra entrar, sempre via busca única, nunca um listener ao vivo).
+    match /equipes/{equipeId} {
+      allow read: if signedIn() && (
+        request.auth.uid in resource.data.integranteUids ||
+        turmaProfessorId(resource.data.turmaId) == request.auth.uid ||
+        alunoTurmaId() == resource.data.turmaId
+      );
+      // professorId fica duplicado no documento (definido na criação a partir
+      // da turma) só para permitir validar e travar sua integridade aqui —
+      // não é usado para decidir leitura.
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.integranteUids
+        && request.resource.data.professorId == turmaProfessorId(request.resource.data.turmaId);
+      // "Entrar" numa equipe é o próprio aluno se adicionando: por isso o
+      // update também libera quando o uid aparece nos dados NOVOS, não só
+      // nos antigos. O professorId não pode ser alterado depois de criado.
+      allow update: if signedIn() && (
+        request.auth.uid in request.resource.data.integranteUids ||
+        request.auth.uid in resource.data.integranteUids ||
+        turmaProfessorId(resource.data.turmaId) == request.auth.uid
+      ) && request.resource.data.professorId == resource.data.professorId;
+      allow delete: if false;
+    }
+
+    // ---- entregas ----
+    // Mesma lógica de "andar a partir do campo filtrado": turmaId para a
+    // matriz do professor (por turma) e equipeId para o quadro da equipe e a
+    // revisão do professor (por equipe, encadeando até a turma).
+    match /entregas/{entregaId} {
+      allow read: if signedIn() && (
+        (resource != null && (
+          request.auth.uid in equipeUids(resource.data.equipeId) ||
+          turmaProfessorId(resource.data.turmaId) == request.auth.uid ||
+          equipeProfessorId(resource.data.equipeId) == request.auth.uid
+        )) ||
+        (resource == null && request.auth.uid in equipeUids(equipeIdDaEntrega(entregaId)))
+      );
+      allow create, update: if signedIn() && (
+        request.auth.uid in equipeUids(request.resource.data.equipeId) ||
+        turmaProfessorId(request.resource.data.turmaId) == request.auth.uid
+      );
+      allow delete: if false;
+
+      match /feedbacks/{feedbackId} {
+        // Aqui não há ambiguidade de "campo filtrado": uma consulta a esta
+        // subcoleção está sempre presa a UM entregaId fixo (o segmento do
+        // caminho), então buscar o documento-pai é seguro mesmo numa lista.
+        // Mas esse pai pode ainda não existir (aluno abrindo a etapa pela 1ª
+        // vez, antes de qualquer setDoc) — sem checar isso antes, o get()
+        // derruba a regra inteira, do mesmo jeito que já acontecia com a
+        // entrega em si.
+        function entregaExiste() {
+          return exists(/databases/$(database)/documents/entregas/$(entregaId));
+        }
+        function entregaPai() {
+          return get(/databases/$(database)/documents/entregas/$(entregaId)).data;
+        }
+        allow read, create: if signedIn() && (
+          (entregaExiste() && (
+            request.auth.uid in equipeUids(entregaPai().equipeId) ||
+            turmaProfessorId(entregaPai().turmaId) == request.auth.uid
+          )) ||
+          (!entregaExiste() && request.auth.uid in equipeUids(equipeIdDaEntrega(entregaId)))
+        );
+        allow update, delete: if false;
+      }
+    }
+
+    // ---- diarios ----
+    // Só é consultado por equipeId (nunca por turmaId), então a checagem do
+    // professor encadeia a partir do equipeId — o campo que a query filtra.
+    match /diarios/{diarioId} {
+      allow read: if signedIn() && (
+        request.auth.uid in equipeUids(resource.data.equipeId) ||
+        equipeProfessorId(resource.data.equipeId) == request.auth.uid
+      );
+      allow create, update: if signedIn() &&
+        request.auth.uid in equipeUids(request.resource.data.equipeId);
+      allow delete: if false;
+    }
+  }
+}

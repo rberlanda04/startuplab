@@ -1,0 +1,233 @@
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { collection, doc, query, updateDoc, where } from "firebase/firestore";
+import { db } from "../firebase";
+import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
+import { STAGES, STATUS } from "../data/stagesData";
+import Topbar from "../components/Topbar";
+import Loading from "../components/Loading";
+import CopyField from "../components/CopyField";
+
+const STATUS_COLOR_VAR = {
+  [STATUS.A_FAZER]: "var(--border)",
+  [STATUS.EM_ANDAMENTO]: "var(--gold)",
+  [STATUS.EM_REVISAO]: "var(--review)",
+  [STATUS.CONCLUIDO]: "var(--forest)",
+};
+
+export default function TurmaDetail() {
+  const { turmaId } = useParams();
+  const [editando, setEditando] = useState(false);
+  const { data: turma, loading: turmaLoading } = useDocument(["turmas", turmaId]);
+  const { data: equipes, loading: equipesLoading } = useCollectionQuery(
+    () => query(collection(db, "equipes"), where("turmaId", "==", turmaId)),
+    [turmaId]
+  );
+  const { data: entregas } = useCollectionQuery(
+    () => query(collection(db, "entregas"), where("turmaId", "==", turmaId)),
+    [turmaId]
+  );
+
+  const statusByEquipeEtapa = useMemo(() => {
+    const map = {};
+    for (const e of entregas) map[`${e.equipeId}_${e.etapaId}`] = e.status;
+    return map;
+  }, [entregas]);
+
+  const equipesComAtencao = useMemo(() => {
+    const comRevisaoPendente = new Set(
+      entregas.filter((e) => e.status === STATUS.EM_REVISAO).map((e) => e.equipeId)
+    );
+    // Equipes com entrega esperando revisão aparecem primeiro — é o que o
+    // professor precisa ver assim que abre a turma, não a lista crua.
+    return [...equipes].sort((a, b) => {
+      const aAtencao = comRevisaoPendente.has(a.id) ? 0 : 1;
+      const bAtencao = comRevisaoPendente.has(b.id) ? 0 : 1;
+      if (aAtencao !== bAtencao) return aAtencao - bAtencao;
+      return a.nome.localeCompare(b.nome);
+    }).map((eq) => ({ ...eq, precisaAtencao: comRevisaoPendente.has(eq.id) }));
+  }, [equipes, entregas]);
+
+  const kpis = useMemo(() => {
+    const emRevisao = entregas.filter((e) => e.status === STATUS.EM_REVISAO).length;
+    const concluidas = entregas.filter((e) => e.status === STATUS.CONCLUIDO).length;
+    const totalPossivel = equipes.length * STAGES.length;
+    return { emRevisao, concluidas, totalPossivel };
+  }, [entregas, equipes]);
+
+  async function handleTetoChange(novoTeto) {
+    await updateDoc(doc(db, "turmas", turmaId), { tetoEtapa: Number(novoTeto) });
+  }
+
+  if (turmaLoading) return <Loading />;
+  if (!turma) return <p className="page muted">Turma não encontrada.</p>;
+
+  const linkConvite = `${window.location.origin}/aluno?codigo=${turma.codigo}`;
+
+  return (
+    <>
+      <Topbar subtitle={turma.nome} />
+      <div className="page">
+        <div className="head-row">
+          <div>
+            <span className="eyebrow">{turma.disciplina}{turma.periodo ? ` · ${turma.periodo}` : ""}</span>
+            <h2 style={{ marginTop: 4 }}>{turma.nome}</h2>
+          </div>
+          <button className="btn btn-secondary" onClick={() => setEditando((v) => !v)}>
+            {editando ? "Cancelar" : "Editar turma"}
+          </button>
+        </div>
+
+        {editando && <EditarTurmaForm turma={turma} onDone={() => setEditando(false)} />}
+
+        <div className="grid grid-2" style={{ marginBottom: 20 }}>
+          <div className="card">
+            <CopyField label="Código da turma" value={turma.codigo} />
+          </div>
+          <div className="card">
+            <CopyField label="Link de convite" value={linkConvite} mono={false} />
+          </div>
+        </div>
+
+        <div className="kpi-row" style={{ marginBottom: 20 }}>
+          <div className="kpi-card">
+            <span className="n">{equipes.length}</span>
+            <span className="lbl">{equipes.length === 1 ? "Equipe" : "Equipes"}</span>
+          </div>
+          <div className={`kpi-card ${kpis.emRevisao > 0 ? "is-alert" : ""}`}>
+            <span className="n">{kpis.emRevisao}</span>
+            <span className="lbl">Para revisar</span>
+          </div>
+          <div className="kpi-card">
+            <span className="n">
+              {kpis.concluidas}
+              <span className="muted" style={{ fontSize: "1rem" }}>/{kpis.totalPossivel}</span>
+            </span>
+            <span className="lbl">Entregas concluídas</span>
+          </div>
+        </div>
+
+        <div className="card" style={{ marginBottom: 24, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="teto">Teto de etapa da turma</label>
+            <select id="teto" value={turma.tetoEtapa} onChange={(e) => handleTetoChange(e.target.value)}>
+              {STAGES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  Etapa {s.id} · {s.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="muted" style={{ margin: 0, fontSize: ".85rem", maxWidth: "42ch" }}>
+            Nenhuma equipe consegue abrir uma etapa além deste teto — é o ritmo geral do semestre.
+          </p>
+        </div>
+
+        {equipesLoading ? (
+          <p className="muted">carregando equipes…</p>
+        ) : equipes.length === 0 ? (
+          <div className="empty-state card">
+            <p style={{ marginBottom: 4 }}>Nenhuma equipe entrou nesta turma ainda.</p>
+            <p className="muted" style={{ margin: 0, fontSize: ".88rem" }}>
+              Compartilhe o código ou o link de convite acima com a turma.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="table-scroll">
+              <table className="matrix">
+                <thead>
+                  <tr>
+                    <th>Equipe</th>
+                    {STAGES.map((s) => (
+                      <th key={s.id}>{String(s.id).padStart(2, "0")}</th>
+                    ))}
+                    <th>ODS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {equipesComAtencao.map((eq) => (
+                    <tr key={eq.id} className={eq.precisaAtencao ? "needs-attention" : ""}>
+                      <td>
+                        <Link to={`/professor/turmas/${turmaId}/equipes/${eq.id}`} title={eq.precisaAtencao ? "Tem entrega esperando revisão" : undefined}>
+                          {eq.nome}
+                        </Link>
+                      </td>
+                      {STAGES.map((s) => {
+                        const status = statusByEquipeEtapa[`${eq.id}_${s.id}`] || STATUS.A_FAZER;
+                        return (
+                          <td key={s.id}>
+                            <Link
+                              className="stagecell-link"
+                              to={`/professor/turmas/${turmaId}/equipes/${eq.id}?etapa=${s.id}`}
+                              title={`${s.nome}: ${status}`}
+                            >
+                              <div className="stagecell" style={{ background: STATUS_COLOR_VAR[status] }} />
+                            </Link>
+                          </td>
+                        );
+                      })}
+                      <td>{eq.ods ? `ODS ${eq.ods}` : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="legend">
+              <span className="item"><span className="dot" style={{ background: "var(--border)" }} />A fazer</span>
+              <span className="item"><span className="dot" style={{ background: "var(--gold)" }} />Em andamento</span>
+              <span className="item"><span className="dot" style={{ background: "var(--review)" }} />Em revisão</span>
+              <span className="item"><span className="dot" style={{ background: "var(--forest)" }} />Concluído</span>
+              <span className="item">Clique numa célula pra abrir aquela etapa direto</span>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function EditarTurmaForm({ turma, onDone }) {
+  const [nome, setNome] = useState(turma.nome);
+  const [disciplina, setDisciplina] = useState(turma.disciplina || "");
+  const [periodo, setPeriodo] = useState(turma.periodo || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await updateDoc(doc(db, "turmas", turma.id), { nome: nome.trim(), disciplina: disciplina.trim(), periodo: periodo.trim() });
+      onDone();
+    } catch (err) {
+      setError("Não foi possível salvar as alterações. Tente novamente.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="card" style={{ marginBottom: 20 }}>
+      <div className="grid grid-2">
+        <div className="field">
+          <label htmlFor="editNome">Nome da turma</label>
+          <input id="editNome" value={nome} onChange={(e) => setNome(e.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="editDisciplina">Disciplina</label>
+          <input id="editDisciplina" value={disciplina} onChange={(e) => setDisciplina(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="editPeriodo">Período letivo</label>
+          <input id="editPeriodo" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
+        </div>
+      </div>
+      {error && <p className="error-text">{error}</p>}
+      <button className="btn btn-primary" type="submit" disabled={busy}>
+        {busy ? "Salvando…" : "Salvar alterações"}
+      </button>
+    </form>
+  );
+}
