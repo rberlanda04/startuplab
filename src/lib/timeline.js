@@ -1,0 +1,41 @@
+// Converte a semana 1..13 do modelo das etapas em datas de calendário reais,
+// a partir da data de início da turma (o dia em que a semana 1 começa).
+
+const UM_DIA = 24 * 60 * 60 * 1000;
+
+function parseDataLocal(dataISO) {
+  // "YYYY-MM-DD" interpretado como data local, não UTC — evita a data
+  // "voltar um dia" perto da meia-noite dependendo do fuso do navegador.
+  const [ano, mes, dia] = dataISO.split("-").map(Number);
+  return new Date(ano, mes - 1, dia);
+}
+
+export function dataDaSemana(dataInicioISO, semana) {
+  const inicio = parseDataLocal(dataInicioISO);
+  return new Date(inicio.getTime() + (semana - 1) * 7 * UM_DIA);
+}
+
+export function intervaloDaEtapa(dataInicioISO, stage) {
+  const inicio = dataDaSemana(dataInicioISO, stage.semanaInicio);
+  const fim = new Date(dataDaSemana(dataInicioISO, stage.semanaFim).getTime() + 6 * UM_DIA);
+  return { inicio, fim };
+}
+
+export function formatarIntervalo(inicio, fim) {
+  const opts = { day: "2-digit", month: "short" };
+  const i = inicio.toLocaleDateString("pt-BR", opts);
+  const f = fim.toLocaleDateString("pt-BR", opts);
+  return i === f ? i : `${i} – ${f}`;
+}
+
+// Semana atual (1..13) com base em hoje, ou null se a turma ainda não
+// começou ou o semestre já passou das 13 semanas.
+export function semanaAtual(dataInicioISO) {
+  if (!dataInicioISO) return null;
+  const inicio = parseDataLocal(dataInicioISO);
+  const hoje = new Date();
+  const dias = Math.floor((hoje.setHours(0, 0, 0, 0) - inicio.setHours(0, 0, 0, 0)) / UM_DIA);
+  if (dias < 0) return 0; // ainda não começou
+  const semana = Math.floor(dias / 7) + 1;
+  return semana > 13 ? 14 : semana; // 14 = semestre encerrado
+}

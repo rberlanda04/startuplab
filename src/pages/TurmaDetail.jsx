@@ -4,6 +4,7 @@ import { collection, doc, query, updateDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
 import { STAGES, STATUS } from "../data/stagesData";
+import { formatarIntervalo, intervaloDaEtapa, semanaAtual } from "../lib/timeline";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
 import CopyField from "../components/CopyField";
@@ -54,6 +55,21 @@ export default function TurmaDetail() {
     const totalPossivel = equipes.length * STAGES.length;
     return { emRevisao, concluidas, totalPossivel };
   }, [entregas, equipes]);
+
+  const semanaHoje = turma?.dataInicio ? semanaAtual(turma.dataInicio) : null;
+
+  const linhaDoTempo = useMemo(() => {
+    if (!turma?.dataInicio || equipes.length === 0) return [];
+    const hoje = new Date();
+    return STAGES.map((stage) => {
+      const { inicio, fim } = intervaloDaEtapa(turma.dataInicio, stage);
+      const concluidas = entregas.filter((e) => e.etapaId === stage.id && e.status === STATUS.CONCLUIDO).length;
+      const prazoPassou = hoje > fim;
+      const atrasada = prazoPassou && concluidas < equipes.length;
+      const emAndamento = !prazoPassou && hoje >= inicio;
+      return { stage, inicio, fim, concluidas, atrasada, emAndamento };
+    });
+  }, [turma?.dataInicio, entregas, equipes]);
 
   async function handleTetoChange(novoTeto) {
     await updateDoc(doc(db, "turmas", turmaId), { tetoEtapa: Number(novoTeto) });
@@ -107,6 +123,47 @@ export default function TurmaDetail() {
           </div>
         </div>
 
+        {turma.dataInicio && equipes.length > 0 && (
+          <div style={{ marginBottom: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
+              <p className="eyebrow" style={{ marginBottom: 10 }}>Linha do tempo do semestre</p>
+              <span className="muted" style={{ fontSize: ".82rem" }}>
+                {semanaHoje === 0 && "A turma ainda não começou"}
+                {semanaHoje >= 1 && semanaHoje <= 13 && `Estamos na semana ${semanaHoje} de 13`}
+                {semanaHoje === 14 && "As 13 semanas já passaram"}
+              </span>
+            </div>
+            <div className="timeline-strip">
+              {linhaDoTempo.map(({ stage, inicio, fim, concluidas, atrasada, emAndamento }) => (
+                <div key={stage.id} className={`timeline-card ${atrasada ? "is-late" : ""} ${emAndamento ? "is-now" : ""}`}>
+                  {emAndamento && <span className="timeline-now-badge">Semana atual</span>}
+                  <span className="mono muted" style={{ fontSize: ".68rem" }}>{String(stage.id).padStart(2, "0")} · {stage.semana}</span>
+                  <strong style={{ display: "block", fontSize: ".92rem", margin: "3px 0" }}>{stage.nome}</strong>
+                  <span className="muted" style={{ fontSize: ".76rem" }}>{formatarIntervalo(inicio, fim)}</span>
+                  <div className="timeline-progress">
+                    <div
+                      className="timeline-progress-fill"
+                      style={{ width: `${(concluidas / equipes.length) * 100}%`, background: atrasada ? "var(--signal)" : "var(--forest)" }}
+                    />
+                  </div>
+                  <span className="mono" style={{ fontSize: ".72rem", color: atrasada ? "var(--signal)" : "var(--muted)" }}>
+                    {concluidas}/{equipes.length} equipes {atrasada ? "· atrasada" : "concluíram"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!turma.dataInicio && equipes.length > 0 && (
+          <div className="card" style={{ marginBottom: 24 }}>
+            <p style={{ margin: 0, fontSize: ".9rem" }}>
+              <strong>Defina a data de início</strong> em "Editar turma" para ver a linha do tempo do semestre,
+              com o prazo de cada etapa e quais equipes estão atrasadas.
+            </p>
+          </div>
+        )}
+
         <div className="card" style={{ marginBottom: 24, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="teto">Teto de etapa da turma</label>
@@ -149,7 +206,14 @@ export default function TurmaDetail() {
                   {equipesComAtencao.map((eq) => (
                     <tr key={eq.id} className={eq.precisaAtencao ? "needs-attention" : ""}>
                       <td>
-                        <Link to={`/professor/turmas/${turmaId}/equipes/${eq.id}`} title={eq.precisaAtencao ? "Tem entrega esperando revisão" : undefined}>
+                        <Link
+                          to={`/professor/turmas/${turmaId}/equipes/${eq.id}`}
+                          title={eq.precisaAtencao ? "Tem entrega esperando revisão" : undefined}
+                          style={{ display: "flex", alignItems: "center", gap: 8 }}
+                        >
+                          <span className="matrix-avatar">
+                            {eq.avatarUrl ? <img src={eq.avatarUrl} alt="" /> : "🌱"}
+                          </span>
                           {eq.nome}
                         </Link>
                       </td>
@@ -192,6 +256,7 @@ function EditarTurmaForm({ turma, onDone }) {
   const [nome, setNome] = useState(turma.nome);
   const [disciplina, setDisciplina] = useState(turma.disciplina || "");
   const [periodo, setPeriodo] = useState(turma.periodo || "");
+  const [dataInicio, setDataInicio] = useState(turma.dataInicio || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -200,7 +265,12 @@ function EditarTurmaForm({ turma, onDone }) {
     setBusy(true);
     setError("");
     try {
-      await updateDoc(doc(db, "turmas", turma.id), { nome: nome.trim(), disciplina: disciplina.trim(), periodo: periodo.trim() });
+      await updateDoc(doc(db, "turmas", turma.id), {
+        nome: nome.trim(),
+        disciplina: disciplina.trim(),
+        periodo: periodo.trim(),
+        dataInicio: dataInicio || null,
+      });
       onDone();
     } catch (err) {
       setError("Não foi possível salvar as alterações. Tente novamente.");
@@ -222,6 +292,10 @@ function EditarTurmaForm({ turma, onDone }) {
         <div className="field">
           <label htmlFor="editPeriodo">Período letivo</label>
           <input id="editPeriodo" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="editDataInicio">Início da semana 1</label>
+          <input id="editDataInicio" type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
         </div>
       </div>
       {error && <p className="error-text">{error}</p>}

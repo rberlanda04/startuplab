@@ -94,10 +94,17 @@ function TurmaCard({ turma }) {
   );
 }
 
+function hojeISO() {
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d - tz).toISOString().slice(0, 10);
+}
+
 function NovaTurmaForm({ professorId, onDone }) {
   const [nome, setNome] = useState("");
   const [disciplina, setDisciplina] = useState("Inovação & Sustentabilidade");
   const [periodo, setPeriodo] = useState("");
+  const [dataInicio, setDataInicio] = useState(hojeISO());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -111,6 +118,7 @@ function NovaTurmaForm({ professorId, onDone }) {
         nome,
         disciplina,
         periodo,
+        dataInicio: dataInicio || null,
         codigo,
         professorId,
         tetoEtapa: 1,
@@ -143,6 +151,10 @@ function NovaTurmaForm({ professorId, onDone }) {
             value={periodo}
             onChange={(e) => setPeriodo(e.target.value)}
           />
+        </div>
+        <div className="field">
+          <label htmlFor="dataInicio">Início da semana 1</label>
+          <input id="dataInicio" type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
         </div>
       </div>
       {error && <p className="error-text">{error}</p>}

@@ -572,6 +572,324 @@ th {
   vertical-align: middle;
 }
 
+/* ---- RPG: pixel art ---- */
+.pixel-font {
+  font-family: "Press Start 2P", "IBM Plex Mono", monospace;
+}
+
+/* Sombra dura, sem blur, deslocada — o jeito mais simples de simular
+   profundidade "8-bit" sem recortar sprite nenhum. */
+.pixel-border {
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+/* ---- RPG: status da guilda (XP, nível, conquistas) ---- */
+.rpg-status {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-radius: 0;
+}
+
+.avatar-frame-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.avatar-frame {
+  width: 72px;
+  height: 72px;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.avatar-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.matrix-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  border: 2px solid var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface-2);
+}
+
+.matrix-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.rpg-level-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 0;
+  background: var(--forest);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.rpg-level-badge .n {
+  font-family: "Press Start 2P";
+  font-weight: 400;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.rpg-level-badge .lbl {
+  font-family: "IBM Plex Mono";
+  font-size: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+
+.xp-bar {
+  height: 14px;
+  border-radius: 0;
+  background: var(--surface-2);
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  /* segmentos pixelados em vez de um degradê liso */
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 10px,
+    var(--ink) 10px,
+    var(--ink) 11px
+  );
+}
+
+.xp-bar-fill {
+  height: 100%;
+  border-radius: 0;
+  background: var(--gold);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 10px,
+    rgba(0, 0, 0, 0.18) 10px,
+    rgba(0, 0, 0, 0.18) 11px
+  );
+  transition: width 0.4s steps(8);
+}
+
+.rpg-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rpg-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.rpg-badge.is-earned {
+  filter: none;
+  opacity: 1;
+  background: var(--gold-soft);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* ---- RPG: mapa da jornada ---- */
+.rpg-map {
+  position: relative;
+  padding-left: 8px;
+}
+
+.rpg-map::before {
+  content: "";
+  position: absolute;
+  left: 31px;
+  top: 32px;
+  bottom: 32px;
+  width: 3px;
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.rpg-node {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 16px 12px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 12px;
+}
+
+a.rpg-node:hover {
+  background: var(--surface);
+}
+
+.rpg-node-badge {
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 60px;
+  border-radius: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Press Start 2P";
+  font-size: 0.85rem;
+  background: var(--surface);
+  border: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.rpg-node-badge.is-done {
+  background: var(--forest);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.rpg-node-badge.is-review {
+  background: var(--review-soft);
+  border-color: var(--review);
+  color: var(--review);
+}
+
+.rpg-node-badge.is-current {
+  background: var(--gold);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  animation: rpg-pulse 1.4s steps(2) infinite;
+}
+
+.rpg-node-badge.is-locked {
+  opacity: 0.6;
+}
+
+@keyframes rpg-pulse {
+  0%, 100% { transform: translate(0, 0); box-shadow: 3px 3px 0 var(--ink); }
+  50% { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+}
+
+.rpg-node.is-locked {
+  opacity: 0.55;
+}
+
+.rpg-node-body {
+  padding-top: 4px;
+}
+
+.rpg-here {
+  display: inline-block;
+  font-family: "Press Start 2P";
+  font-size: 0.52rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  margin-bottom: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpg-node-badge.is-current { animation: none; }
+}
+
+/* ---- linha do tempo ---- */
+.timeline-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.timeline-card {
+  position: relative;
+  flex: 0 0 168px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.timeline-card.is-now {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 1px var(--forest);
+}
+
+.timeline-card.is-late {
+  border-color: var(--signal);
+}
+
+.timeline-now-badge {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  background: var(--forest);
+  color: #fff;
+  font-family: "IBM Plex Mono";
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.timeline-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+
+.timeline-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
 /* ---- ODS chips ---- */
 .ods-grid {
   display: grid;

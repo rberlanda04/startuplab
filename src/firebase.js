@@ -1,11 +1,12 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
 import { isSupported, getAnalytics } from "firebase/analytics";
 
 // Config pública do app web da Estufa (não é segredo: a segurança vem das
-// regras do Firestore/Storage, não da ocultação destes valores).
+// regras do Firestore, não da ocultação destes valores). O projeto não usa
+// Firebase Storage — arquivos pequenos (como o retrato da guilda) vivem
+// direto no Firestore, sem precisar dessa ativação extra no console.
 const firebaseConfig = {
   apiKey: "AIzaSyDiSzBxo4nXHDbN86gwaT-2UueK3J-Jr6M",
   authDomain: "estufa-184ab.firebaseapp.com",
@@ -19,7 +20,6 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
 // Analytics só roda em navegador com suporte (fica off em SSR/ambientes de teste).
 isSupported().then((ok) => {
