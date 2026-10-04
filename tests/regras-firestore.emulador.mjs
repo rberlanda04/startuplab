@@ -1,3 +1,4 @@
+// Roda no emulador: C:dev	oolsules-testsodar.sh (cópia de estufa.test.js). Fora do npm test de propósito.
 // Testes das regras do Firestore da Estufa (C:\dev\startuplab\firestore.rules), no
 // emulador local com um projeto de demonstração. Cada caso descreve quem pode ver ou
 // alterar o quê; os de "não pode" são as tentativas de vazamento ou fraude.
