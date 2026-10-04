@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { collection, doc, query, updateDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
-import { STAGES, STATUS } from "../data/stagesData";
+import { STATUS } from "../data/stagesData";
+import { etapasDaTrilha, totalSemanas, trilhaDaTurma } from "../lib/trilha";
 import { formatarIntervalo, intervaloDaEtapa, semanaAtual } from "../lib/timeline";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -20,6 +21,9 @@ export default function TurmaDetail() {
   const { turmaId } = useParams();
   const [editando, setEditando] = useState(false);
   const { data: turma, loading: turmaLoading } = useDocument(["turmas", turmaId]);
+  const trilha = useMemo(() => trilhaDaTurma(turma), [turma]);
+  const STAGES = useMemo(() => etapasDaTrilha(trilha), [trilha]);
+  const semanasTrilha = totalSemanas(trilha);
   const { data: equipes, loading: equipesLoading } = useCollectionQuery(
     () => query(collection(db, "equipes"), where("turmaId", "==", turmaId)),
     [turmaId]
@@ -54,9 +58,9 @@ export default function TurmaDetail() {
     const concluidas = entregas.filter((e) => e.status === STATUS.CONCLUIDO).length;
     const totalPossivel = equipes.length * STAGES.length;
     return { emRevisao, concluidas, totalPossivel };
-  }, [entregas, equipes]);
+  }, [entregas, equipes, STAGES]);
 
-  const semanaHoje = turma?.dataInicio ? semanaAtual(turma.dataInicio) : null;
+  const semanaHoje = turma?.dataInicio ? semanaAtual(turma.dataInicio, semanasTrilha) : null;
 
   const linhaDoTempo = useMemo(() => {
     if (!turma?.dataInicio || equipes.length === 0) return [];
@@ -69,7 +73,7 @@ export default function TurmaDetail() {
       const emAndamento = !prazoPassou && hoje >= inicio;
       return { stage, inicio, fim, concluidas, atrasada, emAndamento };
     });
-  }, [turma?.dataInicio, entregas, equipes]);
+  }, [turma?.dataInicio, entregas, equipes, STAGES]);
 
   async function handleTetoChange(novoTeto) {
     await updateDoc(doc(db, "turmas", turmaId), { tetoEtapa: Number(novoTeto) });
@@ -129,8 +133,8 @@ export default function TurmaDetail() {
               <p className="eyebrow" style={{ marginBottom: 10 }}>Linha do tempo do semestre</p>
               <span className="muted" style={{ fontSize: ".82rem" }}>
                 {semanaHoje === 0 && "A turma ainda não começou"}
-                {semanaHoje >= 1 && semanaHoje <= 13 && `Estamos na semana ${semanaHoje} de 13`}
-                {semanaHoje === 14 && "As 13 semanas já passaram"}
+                {semanaHoje >= 1 && semanaHoje <= semanasTrilha && `Estamos na semana ${semanaHoje} de ${semanasTrilha}`}
+                {semanaHoje === semanasTrilha + 1 && `As ${semanasTrilha} semanas já passaram`}
               </span>
             </div>
             <div className="timeline-strip">

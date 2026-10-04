@@ -13,7 +13,9 @@ import {
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
-import { STAGES, STATUS } from "../data/stagesData";
+import { STATUS } from "../data/stagesData";
+import { etapasDaTrilha, idEntrega, trilhaDaTurma } from "../lib/trilha";
+import { TRILHA_STARTUP_THINKING_LAB } from "../data/trilhas";
 import { ODS, PILARES } from "../data/odsData";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -24,10 +26,12 @@ const CHECKLIST_PADRAO = ["Rascunho pronto", "Revisado pela equipe", "Anexos adi
 export default function EtapaDetail() {
   const { etapaId } = useParams();
   const stageId = Number(etapaId);
-  const stage = STAGES.find((s) => s.id === stageId);
   const { user, profile } = useAuth();
   const { data: equipe } = useDocument(profile?.equipeId ? ["equipes", profile.equipeId] : [null]);
-  const entregaId = profile?.equipeId ? `${profile.equipeId}_${stageId}` : null;
+  const { data: turma } = useDocument(equipe?.turmaId ? ["turmas", equipe.turmaId] : [null]);
+  const trilha = trilhaDaTurma(turma);
+  const stage = etapasDaTrilha(trilha).find((s) => s.id === stageId);
+  const entregaId = profile?.equipeId ? idEntrega(profile.equipeId, stageId) : null;
   const { data: entrega, loading } = useDocument(entregaId ? ["entregas", entregaId] : [null]);
   const { data: feedbacks } = useCollectionQuery(
     () => (entregaId ? query(collection(db, "entregas", entregaId, "feedbacks"), orderBy("criadoEm")) : null),
@@ -111,7 +115,7 @@ export default function EtapaDetail() {
           <p style={{ margin: "6px 0 0" }}><strong>O professor avalia:</strong> {stage.avaliacao}</p>
         </div>
 
-        {stage.id === 3 && equipe && (
+        {trilha.id === TRILHA_STARTUP_THINKING_LAB.id && stage.id === 3 && equipe && (
           <SeletorOds equipeId={profile.equipeId} odsAtual={equipe.ods} disabled={readOnly} />
         )}
 

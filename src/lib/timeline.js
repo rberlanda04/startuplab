@@ -28,14 +28,14 @@ export function formatarIntervalo(inicio, fim) {
   return i === f ? i : `${i} – ${f}`;
 }
 
-// Semana atual (1..13) com base em hoje, ou null se a turma ainda não
-// começou ou o semestre já passou das 13 semanas.
-export function semanaAtual(dataInicioISO) {
+// Semana atual (1..N) com base em hoje: 0 se a turma ainda não começou, N+1 se a
+// trilha já terminou e null sem data de início. N é a duração da trilha (13 no padrão).
+export function semanaAtual(dataInicioISO, totalSemanas = 13, hoje = new Date()) {
   if (!dataInicioISO) return null;
   const inicio = parseDataLocal(dataInicioISO);
-  const hoje = new Date();
-  const dias = Math.floor((hoje.setHours(0, 0, 0, 0) - inicio.setHours(0, 0, 0, 0)) / UM_DIA);
+  const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const dias = Math.round((dia - inicio) / UM_DIA);
   if (dias < 0) return 0; // ainda não começou
   const semana = Math.floor(dias / 7) + 1;
-  return semana > 13 ? 14 : semana; // 14 = semestre encerrado
+  return semana > totalSemanas ? totalSemanas + 1 : semana; // N+1 = trilha encerrada
 }

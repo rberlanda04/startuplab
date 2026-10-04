@@ -14,7 +14,8 @@ import {
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
-import { STAGES, STATUS } from "../data/stagesData";
+import { STATUS } from "../data/stagesData";
+import { etapasDaTurma, idEntrega } from "../lib/trilha";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
 import StatusPill from "../components/StatusPill";
@@ -24,6 +25,8 @@ export default function EquipeReview() {
   const [searchParams] = useSearchParams();
   const etapaAlvo = Number(searchParams.get("etapa")) || null;
   const { data: equipe, loading: equipeLoading } = useDocument(["equipes", equipeId]);
+  const { data: turma } = useDocument(["turmas", turmaId]);
+  const STAGES = useMemo(() => etapasDaTurma(turma), [turma]);
   const { data: entregas } = useCollectionQuery(
     () => query(collection(db, "entregas"), where("equipeId", "==", equipeId)),
     [equipeId]
@@ -66,6 +69,7 @@ export default function EquipeReview() {
               equipe={equipe}
               entrega={entregaByEtapa[stage.id]}
               autoAbrir={stage.id === etapaAlvo}
+              ultimaEtapaId={STAGES[STAGES.length - 1].id}
             />
           ))}
         </div>
@@ -92,12 +96,12 @@ export default function EquipeReview() {
   );
 }
 
-function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir }) {
+function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir, ultimaEtapaId }) {
   const { profile } = useAuth();
   const [open, setOpen] = useState(autoAbrir);
   const [nota, setNota] = useState(entrega?.nota ?? "");
   const [comentario, setComentario] = useState("");
-  const entregaId = `${equipeId}_${stage.id}`;
+  const entregaId = idEntrega(equipeId, stage.id);
   const cardRef = useRef(null);
 
   useEffect(() => {
@@ -106,7 +110,7 @@ function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir }) {
 
   // Rolagem até o cartão certo quando se chega aqui pela matriz da turma
   // (clicou numa célula específica) — sem isso, a pessoa cai no topo da
-  // página e precisa procurar entre as 12 etapas pela que queria revisar.
+  // página e precisa procurar entre todas as etapas pela que queria revisar.
   useEffect(() => {
     if (autoAbrir) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,7 +135,7 @@ function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir }) {
       { merge: true }
     );
     if (novoStatus === STATUS.CONCLUIDO && (equipe.etapaAtual || 1) <= stage.id) {
-      await updateDoc(doc(db, "equipes", equipeId), { etapaAtual: Math.min(stage.id + 1, 12) });
+      await updateDoc(doc(db, "equipes", equipeId), { etapaAtual: Math.min(stage.id + 1, ultimaEtapaId) });
     }
   }
 

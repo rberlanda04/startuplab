@@ -4,7 +4,8 @@ import { collection, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
-import { STAGES, STATUS } from "../data/stagesData";
+import { STATUS } from "../data/stagesData";
+import { etapasDaTrilha, trilhaDaTurma } from "../lib/trilha";
 import { calcularConquistas, calcularXp } from "../lib/gamification";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -31,13 +32,15 @@ export default function EquipeDashboard() {
     return map;
   }, [entregas]);
 
-  const xp = useMemo(() => calcularXp({ equipe, entregas, diarios }), [equipe, entregas, diarios]);
-  const conquistas = useMemo(() => calcularConquistas({ equipe, entregas, diarios }), [equipe, entregas, diarios]);
+  const trilha = useMemo(() => trilhaDaTurma(turma), [turma]);
+  const STAGES = useMemo(() => etapasDaTrilha(trilha), [trilha]);
+  const xp = useMemo(() => calcularXp({ equipe, entregas, diarios, trilha }), [equipe, entregas, diarios, trilha]);
+  const conquistas = useMemo(() => calcularConquistas({ equipe, entregas, diarios, trilha }), [equipe, entregas, diarios, trilha]);
 
   if (equipeLoading || !equipe) return <Loading />;
 
   const etapaAtual = equipe.etapaAtual || 1;
-  const teto = turma?.tetoEtapa || 12;
+  const teto = turma?.tetoEtapa || STAGES.length;
   const limite = Math.min(etapaAtual, teto);
   const xpPct = Math.round((xp.xpNoNivel / xp.xpParaProximoNivel) * 100);
 
@@ -125,7 +128,7 @@ export default function EquipeDashboard() {
           })}
         </div>
 
-        {teto < 12 && (
+        {teto < STAGES.length && (
           <p className="muted" style={{ marginTop: 12, fontSize: ".85rem" }}>
             O mestre (professor) liberou o reino até a etapa {teto} por enquanto.
           </p>

@@ -3,6 +3,7 @@ import { collection, doc, orderBy, query, serverTimestamp, setDoc, where } from 
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
+import { totalSemanas, trilhaDaTurma } from "../lib/trilha";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
 
@@ -11,6 +12,8 @@ export default function DiarioBordo() {
   const { data: equipe, loading: equipeLoading } = useDocument(
     profile?.equipeId ? ["equipes", profile.equipeId] : [null]
   );
+  const { data: turma } = useDocument(equipe?.turmaId ? ["turmas", equipe.turmaId] : [null]);
+  const semanasTrilha = totalSemanas(trilhaDaTurma(turma));
   const { data: diarios } = useCollectionQuery(
     () =>
       profile?.equipeId
@@ -64,7 +67,7 @@ export default function DiarioBordo() {
           <div className="field">
             <label htmlFor="semana">Semana</label>
             <select id="semana" value={semana} onChange={(e) => setSemana(e.target.value)}>
-              {Array.from({ length: 13 }, (_, i) => i + 1).map((n) => (
+              {Array.from({ length: semanasTrilha }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>Semana {n}</option>
               ))}
             </select>
