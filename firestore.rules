@@ -225,11 +225,14 @@ service cloud.firestore {
     // ---- diarios ----
     // Consultado por equipeId; a checagem do professor encadeia a partir desse campo.
     match /diarios/{diarioId} {
+      // professor também consulta por turma (alerta de equipe parada), provado pelo turmaId
       allow read: if signedIn() && (
         uid() in equipeUids(resource.data.equipeId) ||
-        equipeProfessorId(resource.data.equipeId) == uid()
+        equipeProfessorId(resource.data.equipeId) == uid() ||
+        turmaProfessorId(resource.data.get('turmaId', '')) == uid()
       );
-      allow create: if signedIn() && membroDa(request.resource.data.equipeId);
+      allow create: if signedIn() && membroDa(request.resource.data.equipeId)
+        && request.resource.data.get('turmaId', '') == equipe(request.resource.data.equipeId).turmaId;
       allow update: if signedIn() && membroDa(resource.data.equipeId)
         && request.resource.data.equipeId == resource.data.equipeId;
       allow delete: if false;

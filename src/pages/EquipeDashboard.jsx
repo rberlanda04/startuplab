@@ -7,6 +7,7 @@ import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
 import { STATUS } from "../data/stagesData";
 import { etapasDaTrilha, trilhaDaTurma } from "../lib/trilha";
 import { progresso, roteiroDaEtapa } from "../lib/roteiro";
+import { marcosFuturos } from "../lib/gestao";
 import { calcularConquistas, calcularXp } from "../lib/gamification";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -98,6 +99,14 @@ export default function EquipeDashboard() {
         <div style={{ marginTop: 18 }}>
           <ProximaMissao etapas={STAGES} entregas={entregas} limite={limite} trilha={trilha} equipe={equipe} />
         </div>
+
+        {marcosFuturos(turma?.marcos).length > 0 && (
+          <div className="px-placa marcos-guilda">
+            {marcosFuturos(turma?.marcos).slice(0, 3).map((m) => (
+              <span key={m.id}>📅 <strong>{m.titulo}</strong>{m.faltam === 0 ? ": é hoje!" : ` em ${m.faltam} ${m.faltam === 1 ? "dia" : "dias"}`}</span>
+            ))}
+          </div>
+        )}
 
         <h3 className="titulo-claro" style={{ margin: "22px 4px 10px" }}>Mapa da jornada</h3>
         <div className="mundo">

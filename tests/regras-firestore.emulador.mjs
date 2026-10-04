@@ -38,7 +38,7 @@ beforeEach(async () => {
     await s("entregas/E1_1", { equipeId: "E1", turmaId: "T1", professorId: "P1", etapaId: 1, status: "em_revisao", texto: "acordo" });
     await s("entregas/E1_1/feedbacks/F1", { autorUid: "P1", papel: "professor", texto: "ok" });
     await s("entregas/E3_1", { equipeId: "E3", turmaId: "T2", professorId: "P2", etapaId: 1, status: "em_andamento" });
-    await s("diarios/D1", { equipeId: "E1", semana: 1, fizemos: "x" });
+    await s("diarios/D1", { equipeId: "E1", turmaId: "T1", semana: 1, fizemos: "x" });
     await s("trilhas/TR1", { nome: "Minha", autorId: "P1", visibilidade: "privada", fases: [] });
   });
 });
@@ -173,6 +173,7 @@ describe("professor de outra escola (P2, conta criada por qualquer um)", () => {
     await assertFails(getDoc(doc(P2(), "equipes/E1")));
     await assertFails(getDoc(doc(P2(), "entregas/E1_1")));
     await assertFails(getDoc(doc(P2(), "diarios/D1")));
+    await assertFails(getDocs(query(collection(P2(), "diarios"), where("turmaId", "==", "T1"))));
     await assertFails(getDoc(doc(P2(), "trilhas/TR1")));
   });
   it("não aprova nem comenta em turma alheia", async () => {
@@ -195,6 +196,7 @@ describe("professor da turma (P1)", () => {
     await assertSucceeds(getDocs(query(collection(P1(), "equipes"), where("turmaId", "==", "T1"))));
     await assertSucceeds(getDocs(query(collection(P1(), "entregas"), where("turmaId", "==", "T1"))));
     await assertSucceeds(getDocs(query(collection(P1(), "diarios"), where("equipeId", "==", "E1"))));
+    await assertSucceeds(getDocs(query(collection(P1(), "diarios"), where("turmaId", "==", "T1"))));
     await assertSucceeds(getDoc(doc(P1(), "trilhas/TR1")));
   });
   it("aprova, dá nota, comenta e destrava etapas", async () => {
@@ -227,7 +229,8 @@ describe("fluxo completo do app", () => {
     const base = { equipeId: "EN", turmaId, professorId: "P1", etapaId: 1 };
     await assertSucceeds(setDoc(doc(N, "entregas/EN_1"), { ...base, status: "em_andamento", respostas: { nomeProvisorio: "X" } }, { merge: true }));
     await assertSucceeds(setDoc(doc(N, "entregas/EN_1"), { ...base, status: "em_revisao" }, { merge: true }));
-    await assertSucceeds(addDoc(collection(N, "diarios"), { equipeId: "EN", semana: 1, fizemos: "começamos" }));
+    await assertSucceeds(addDoc(collection(N, "diarios"), { equipeId: "EN", turmaId, semana: 1, fizemos: "começamos" }));
+    await assertFails(addDoc(collection(N, "diarios"), { equipeId: "EN", turmaId: "T2", semana: 2, fizemos: "turma errada" }));
     const P1 = como("P1");
     await assertSucceeds(getDoc(doc(P1, "alunos/N")));
     await assertSucceeds(setDoc(doc(P1, "entregas/EN_1"), { ...base, status: "concluido" }, { merge: true }));

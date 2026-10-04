@@ -8,6 +8,8 @@ import { etapasDaTrilha, snapshotParaTurma, totalSemanas, trilhaDaTurma } from "
 import { MODELOS_DE_TRILHA } from "../data/trilhas";
 import EscolherTrilha from "../components/EscolherTrilha";
 import RoadmapTrilha from "../components/RoadmapTrilha";
+import { MarcosExternos, PainelAtencao } from "../components/GestaoTurma";
+import { alertasDaTurma, faseAtrasada } from "../lib/gestao";
 import { formatarIntervalo, intervaloDaEtapa, semanaAtual } from "../lib/timeline";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -34,6 +36,15 @@ export default function TurmaDetail() {
   const { data: entregas } = useCollectionQuery(
     () => query(collection(db, "entregas"), where("turmaId", "==", turmaId)),
     [turmaId]
+  );
+
+  const { data: diarios } = useCollectionQuery(
+    () => query(collection(db, "diarios"), where("turmaId", "==", turmaId)),
+    [turmaId]
+  );
+  const alertas = useMemo(
+    () => (turma ? alertasDaTurma({ turma, equipes, entregas, diarios, etapas: STAGES }) : []),
+    [turma, equipes, entregas, diarios, STAGES]
   );
 
   const statusByEquipeEtapa = useMemo(() => {
@@ -112,6 +123,8 @@ export default function TurmaDetail() {
           </div>
         </div>
 
+        <PainelAtencao alertas={alertas} turmaId={turmaId} />
+
         <div className="kpi-row" style={{ marginBottom: 20 }}>
           <div className="kpi-card">
             <span className="n">{equipes.length}</span>
@@ -173,6 +186,8 @@ export default function TurmaDetail() {
 
         <TrilhaDaTurma turma={turma} turmaId={turmaId} trilha={trilha} totalEntregas={entregas.length} />
 
+        <MarcosExternos turma={turma} turmaId={turmaId} />
+
         <div className="card" style={{ marginBottom: 24, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="teto">Teto de etapa da turma</label>
@@ -228,14 +243,15 @@ export default function TurmaDetail() {
                       </td>
                       {STAGES.map((s) => {
                         const status = statusByEquipeEtapa[`${eq.id}_${s.id}`] || STATUS.A_FAZER;
+                        const atrasada = s.id <= (turma.tetoEtapa || STAGES.length) && faseAtrasada(turma.dataInicio, s, status);
                         return (
                           <td key={s.id}>
                             <Link
                               className="stagecell-link"
                               to={`/professor/turmas/${turmaId}/equipes/${eq.id}?etapa=${s.id}`}
-                              title={`${s.nome}: ${status}`}
+                              title={`${s.nome}: ${status}${atrasada ? " · atrasada" : ""}`}
                             >
-                              <div className="stagecell" style={{ background: STATUS_COLOR_VAR[status] }} />
+                              <div className={`stagecell ${atrasada ? "is-late" : ""}`} style={{ background: STATUS_COLOR_VAR[status] }} />
                             </Link>
                           </td>
                         );
@@ -252,6 +268,7 @@ export default function TurmaDetail() {
               <span className="item"><span className="dot" style={{ background: "var(--gold)" }} />Em andamento</span>
               <span className="item"><span className="dot" style={{ background: "var(--review)" }} />Em revisão</span>
               <span className="item"><span className="dot" style={{ background: "var(--forest)" }} />Concluído</span>
+              <span className="item"><span className="dot stagecell is-late" style={{ background: "var(--border)" }} />Atrasada</span>
               <span className="item">Clique numa célula pra abrir aquela etapa direto</span>
             </div>
           </>

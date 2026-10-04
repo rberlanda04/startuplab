@@ -1115,3 +1115,21 @@ a.rpg-node:hover {
 .roadmap-nome { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roadmap-semanas { display: grid; gap: 2px; text-align: center; }
 .roadmap-barra { display: block; height: 14px; border-radius: 4px; background: var(--forest); }
+
+/* ---- gestão da turma (fase 3): atenção, atrasos e marcos ---- */
+.atencao { border-left: 4px solid var(--signal); }
+.atencao.is-ok { border-left-color: var(--forest); }
+.atencao-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.atencao-item { display: flex; gap: 8px; align-items: baseline; font-size: 0.92rem; }
+.atencao-item a { color: var(--ink); }
+.atencao-item.is-revisao a { color: var(--review); font-weight: 600; }
+.atencao-item.is-atrasada a { color: var(--signal); }
+.stagecell.is-late { outline: 2px solid var(--signal); outline-offset: 1px; background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(226, 72, 31, 0.35) 3px 5px) !important; }
+.marcos-lista { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.marcos-lista li { display: flex; gap: 10px; align-items: center; }
+.marcos-lista .btn { padding: 6px 10px; }
+.marco-dias { font-family: "IBM Plex Mono"; font-size: 0.78rem; font-weight: 600; min-width: 48px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--surface-2); }
+.marco-dias.is-perto { background: var(--signal-soft); color: var(--signal); }
+.marcos-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; margin-top: 8px; }
+@media (max-width: 720px) { .marcos-form { grid-template-columns: minmax(0, 1fr); } }
+.marcos-guilda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; }
