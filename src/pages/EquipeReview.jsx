@@ -151,7 +151,7 @@ function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir, ult
     if (nota === "" || nota === entrega?.nota) return;
     await setDoc(
       doc(db, "entregas", entregaId),
-      { nota: Number(nota), professorId: equipe.professorId },
+      { nota: Number(nota), equipeId, turmaId: equipe.turmaId, professorId: equipe.professorId, etapaId: stage.id },
       { merge: true }
     );
   }

@@ -48,6 +48,7 @@ export default function AlunoEntrar() {
       await setDocAndVerify(doc(db, "alunos", cred.uid), {
         nome: nome.trim(),
         turmaId: turma.id,
+        codigo: turma.codigo,
         equipeId: null,
         criadoEm: serverTimestamp(),
       });

@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { addDoc, collection, query, serverTimestamp, where } from "firebase/firestore";
+import { addDoc, collection, doc, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery } from "../hooks/useFirestore";
-import { generateUniqueClassCode } from "../lib/classCode";
+import { garantirIndiceDoCodigo, generateUniqueClassCode } from "../lib/classCode";
 import { STATUS } from "../data/stagesData";
 import Topbar from "../components/Topbar";
 import CopyField from "../components/CopyField";
@@ -62,6 +62,10 @@ export default function ProfessorDashboard() {
 
 function TurmaCard({ turma }) {
   const linkConvite = `${window.location.origin}/aluno?codigo=${turma.codigo}`;
+  useEffect(() => {
+    garantirIndiceDoCodigo(turma).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turma.id, turma.codigo]);
 
   const { data: equipes } = useCollectionQuery(
     () => query(collection(db, "equipes"), where("turmaId", "==", turma.id)),
@@ -123,7 +127,7 @@ function NovaTurmaForm({ professorId, onDone }) {
     setError("");
     try {
       const codigo = await generateUniqueClassCode();
-      await addDoc(collection(db, "turmas"), {
+      const ref = await addDoc(collection(db, "turmas"), {
         nome,
         disciplina,
         periodo,
@@ -134,6 +138,7 @@ function NovaTurmaForm({ professorId, onDone }) {
         ...snapshotParaTurma(trilha),
         criadoEm: serverTimestamp(),
       });
+      await setDoc(doc(db, "codigos", codigo), { turmaId: ref.id });
       onDone();
     } catch (err) {
       setError("Não foi possível criar a turma. Tente novamente.");
