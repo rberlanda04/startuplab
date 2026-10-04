@@ -14,7 +14,19 @@ export const ROTEIRO_GENERICO = {
 
 export function roteiroDaEtapa(trilha, etapaId) {
   if (trilha?.id === TRILHA_STARTUP_THINKING_LAB.id && ROTEIROS[etapaId]) return ROTEIROS[etapaId];
-  return ROTEIRO_GENERICO;
+  const fase = trilha?.fases?.find((f) => f.id === etapaId);
+  if (!fase) return ROTEIRO_GENERICO;
+  // Trilhas sem roteiro próprio: o formulário nasce do que a fase pede.
+  const principal = fase.desafios?.find((d) => d.obrigatorio) || fase.desafios?.[0] || {};
+  return {
+    intro: fase.objetivo || principal.objetivo || "",
+    passos: [],
+    dica: principal.criterio ? `O professor vai olhar: ${principal.criterio}.` : "",
+    campos: [
+      { id: "conteudo", tipo: "textoLongo", rotulo: principal.entregavel || "Descrição da entrega", ajuda: "Contem o que a equipe fez e o que descobriu.", obrigatorio: true },
+      { id: "link", tipo: "link", rotulo: "Link da evidência (foto, vídeo, documento)" },
+    ],
+  };
 }
 
 const limpo = (v) => (typeof v === "string" ? v.trim() : "");

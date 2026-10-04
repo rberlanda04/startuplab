@@ -61,6 +61,21 @@ service cloud.firestore {
       allow update, delete: if signedIn() && resource.data.professorId == request.auth.uid;
     }
 
+    // ---- trilhas ----
+    // Trilhas próprias do professor (os modelos prontos vivem no código). A turma guarda
+    // uma cópia da trilha (trilhaSnapshot), então editar ou apagar uma trilha não mexe
+    // nas turmas em andamento. Trilhas "publica" podem ser lidas por qualquer professor.
+    match /trilhas/{trilhaId} {
+      allow read: if signedIn() && isProfessor(request.auth.uid) && (
+        resource.data.autorId == request.auth.uid || resource.data.visibilidade == "publica"
+      );
+      allow create: if signedIn() && isProfessor(request.auth.uid)
+        && request.resource.data.autorId == request.auth.uid;
+      allow update: if signedIn() && resource.data.autorId == request.auth.uid
+        && request.resource.data.autorId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.autorId == request.auth.uid;
+    }
+
     // ---- equipes ----
     // O Firestore só aceita uma LISTA (list/onSnapshot) se a regra conseguir
     // provar a permissão usando apenas o campo que a própria consulta filtra

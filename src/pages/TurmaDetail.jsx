@@ -4,7 +4,10 @@ import { collection, doc, query, updateDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
 import { STATUS } from "../data/stagesData";
-import { etapasDaTrilha, totalSemanas, trilhaDaTurma } from "../lib/trilha";
+import { etapasDaTrilha, snapshotParaTurma, totalSemanas, trilhaDaTurma } from "../lib/trilha";
+import { MODELOS_DE_TRILHA } from "../data/trilhas";
+import EscolherTrilha from "../components/EscolherTrilha";
+import RoadmapTrilha from "../components/RoadmapTrilha";
 import { formatarIntervalo, intervaloDaEtapa, semanaAtual } from "../lib/timeline";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -168,13 +171,15 @@ export default function TurmaDetail() {
           </div>
         )}
 
+        <TrilhaDaTurma turma={turma} turmaId={turmaId} trilha={trilha} totalEntregas={entregas.length} />
+
         <div className="card" style={{ marginBottom: 24, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="teto">Teto de etapa da turma</label>
             <select id="teto" value={turma.tetoEtapa} onChange={(e) => handleTetoChange(e.target.value)}>
-              {STAGES.map((s) => (
+              {STAGES.map((s, i) => (
                 <option key={s.id} value={s.id}>
-                  Etapa {s.id} · {s.nome}
+                  Etapa {i + 1} · {s.nome}
                 </option>
               ))}
             </select>
@@ -307,5 +312,68 @@ function EditarTurmaForm({ turma, onDone }) {
         {busy ? "Salvando…" : "Salvar alterações"}
       </button>
     </form>
+  );
+}
+
+// Qual trilha a turma segue, com a prévia do roadmap, a troca de trilha e a atualização
+// para a versão nova de uma trilha própria. A turma guarda uma cópia: nada muda sozinho.
+function TrilhaDaTurma({ turma, turmaId, trilha, totalEntregas }) {
+  const [trocando, setTrocando] = useState(false);
+  const [escolhida, setEscolhida] = useState(null);
+  const [verRoadmap, setVerRoadmap] = useState(false);
+  const ehModelo = MODELOS_DE_TRILHA.some((m) => m.id === (turma.trilhaId || trilha.id));
+  const { data: original } = useDocument(!ehModelo && turma.trilhaId ? ["trilhas", turma.trilhaId] : [null]);
+  const versaoNova = original && (original.versao || 1) > (turma.trilhaVersao || 1);
+
+  async function aplicar(t) {
+    const fases = t.fases.length;
+    await updateDoc(doc(db, "turmas", turmaId), {
+      ...snapshotParaTurma(t),
+      tetoEtapa: Math.min(Number(turma.tetoEtapa) || 1, t.fases[fases - 1]?.id || 1),
+    });
+    setTrocando(false);
+    setEscolhida(null);
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 24 }}>
+      <div className="head-row" style={{ marginBottom: 0 }}>
+        <div>
+          <span className="eyebrow">Trilha da turma</span>
+          <h4 style={{ margin: "4px 0 0" }}>{trilha.nome}</h4>
+          <p className="muted" style={{ margin: "2px 0 0", fontSize: ".85rem" }}>
+            {trilha.duracaoSemanas} semanas · {trilha.fases.length} fases{turma.trilhaVersao ? ` · versão ${turma.trilhaVersao}` : ""}
+          </p>
+        </div>
+        <div className="trilha-acoes">
+          <button className="btn btn-secondary" onClick={() => setVerRoadmap((v) => !v)}>{verRoadmap ? "Fechar roadmap" : "Ver roadmap"}</button>
+          <button className="btn btn-secondary" onClick={() => setTrocando((v) => !v)}>{trocando ? "Cancelar" : "Trocar trilha"}</button>
+        </div>
+      </div>
+
+      {versaoNova && (
+        <div className="guia-aviso is-revisao" style={{ margin: "14px 0 0" }}>
+          <span>Há uma versão nova desta trilha (versão {original.versao}). As equipes continuam onde estão.</span>
+          <button className="btn btn-primary" onClick={() => aplicar({ ...original, id: turma.trilhaId })}>Atualizar a turma</button>
+        </div>
+      )}
+
+      {verRoadmap && <div style={{ marginTop: 14 }}><RoadmapTrilha trilha={trilha} /></div>}
+
+      {trocando && (
+        <div style={{ marginTop: 14 }}>
+          <EscolherTrilha professorId={turma.professorId} valorId={escolhida?.id || trilha.id} onEscolher={setEscolhida} />
+          {escolhida && escolhida.id !== trilha.id && (
+            <div className="guia-aviso is-ajuste" style={{ margin: "14px 0 0" }}>
+              <span>
+                Trocar para <strong>{escolhida.nome}</strong>?
+                {totalEntregas > 0 && ` Já existem ${totalEntregas} entregas: elas continuam ligadas ao número da fase (a fase 1 continua sendo a fase 1).`}
+              </span>
+              <button className="btn btn-primary" onClick={() => aplicar(escolhida)}>Trocar trilha</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

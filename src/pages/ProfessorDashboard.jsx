@@ -8,6 +8,9 @@ import { generateUniqueClassCode } from "../lib/classCode";
 import { STATUS } from "../data/stagesData";
 import Topbar from "../components/Topbar";
 import CopyField from "../components/CopyField";
+import EscolherTrilha from "../components/EscolherTrilha";
+import { TRILHA_PADRAO } from "../data/trilhas";
+import { snapshotParaTurma, trilhaDaTurma } from "../lib/trilha";
 
 export default function ProfessorDashboard() {
   const { user } = useAuth();
@@ -26,9 +29,12 @@ export default function ProfessorDashboard() {
             <span className="eyebrow">Minhas turmas</span>
             <h2 style={{ marginTop: 4 }}>Turmas de Laboratório de Ideias</h2>
           </div>
-          <button className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
-            {showForm ? "Cancelar" : "+ Nova turma"}
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Link to="/professor/trilhas" className="btn btn-secondary">Biblioteca de trilhas</Link>
+            <button className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
+              {showForm ? "Cancelar" : "+ Nova turma"}
+            </button>
+          </div>
         </div>
 
         {showForm && <NovaTurmaForm professorId={user.uid} onDone={() => setShowForm(false)} />}
@@ -74,7 +80,9 @@ function TurmaCard({ turma }) {
     <Link to={`/professor/turmas/${turma.id}`} className="card card-link">
       <span className="eyebrow">{turma.disciplina || "Laboratório de Ideias"}</span>
       <h4 style={{ marginTop: 6 }}>{turma.nome}</h4>
-      <p className="muted" style={{ marginBottom: 0, fontSize: ".85rem" }}>{turma.periodo}</p>
+      <p className="muted" style={{ marginBottom: 0, fontSize: ".85rem" }}>
+        {[turma.periodo, trilhaDaTurma(turma).nome].filter(Boolean).join(" · ")}
+      </p>
 
       <div className="turma-card-stats">
         <span className="stat">
@@ -105,6 +113,7 @@ function NovaTurmaForm({ professorId, onDone }) {
   const [disciplina, setDisciplina] = useState("Inovação & Sustentabilidade");
   const [periodo, setPeriodo] = useState("");
   const [dataInicio, setDataInicio] = useState(hojeISO());
+  const [trilha, setTrilha] = useState(TRILHA_PADRAO);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -122,6 +131,7 @@ function NovaTurmaForm({ professorId, onDone }) {
         codigo,
         professorId,
         tetoEtapa: 1,
+        ...snapshotParaTurma(trilha),
         criadoEm: serverTimestamp(),
       });
       onDone();
@@ -156,6 +166,10 @@ function NovaTurmaForm({ professorId, onDone }) {
           <label htmlFor="dataInicio">Início da semana 1</label>
           <input id="dataInicio" type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
         </div>
+      </div>
+      <div className="field">
+        <label>Trilha da turma</label>
+        <EscolherTrilha professorId={professorId} valorId={trilha.id} onEscolher={setTrilha} />
       </div>
       {error && <p className="error-text">{error}</p>}
       <button className="btn btn-primary" type="submit" disabled={busy}>

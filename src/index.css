@@ -1096,3 +1096,22 @@ a.rpg-node:hover {
   body { background: #fff; }
   .card { box-shadow: none; }
 }
+
+/* ---- trilhas: biblioteca, editor, escolha e roadmap ---- */
+.trilha-card { display: flex; flex-direction: column; }
+.trilha-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; }
+.escolher-trilha { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.escolher-trilha-op { text-align: left; display: grid; gap: 2px; padding: 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; text-decoration: none; }
+.escolher-trilha-op .muted { font-size: 0.8rem; }
+.escolher-trilha-op.is-on { border-color: var(--forest); background: var(--forest-soft); }
+.escolher-trilha-nova { place-content: center; color: var(--forest); border-style: dashed; font-weight: 600; }
+.editor-fase-cab { display: flex; gap: 10px; align-items: center; }
+.editor-fase-n { font-weight: 600; color: var(--muted); }
+.editor-fase-botoes { display: flex; gap: 4px; }
+.editor-fase-botoes .btn { padding: 8px 12px; }
+.roadmap { display: grid; gap: 4px; overflow-x: auto; }
+.roadmap-linha { display: grid; grid-template-columns: minmax(140px, 220px) minmax(240px, 1fr); gap: 10px; align-items: center; }
+.roadmap-cab { font-family: "IBM Plex Mono"; font-size: 0.68rem; color: var(--muted); }
+.roadmap-nome { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roadmap-semanas { display: grid; gap: 2px; text-align: center; }
+.roadmap-barra { display: block; height: 14px; border-radius: 4px; background: var(--forest); }

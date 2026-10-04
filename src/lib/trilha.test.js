@@ -86,3 +86,60 @@ describe("datas", () => {
     expect([fim.getDate(), fim.getMonth()]).toEqual([15, 10]);
   });
 });
+
+import { MODELOS_DE_TRILHA } from "../data/trilhas";
+import { duplicarTrilha, moverFase, novaFase, removerFase, snapshotParaTurma, validarTrilha } from "./trilha";
+import { roteiroDaEtapa } from "./roteiro";
+
+describe("modelos e edição de trilhas", () => {
+  it("os 4 modelos são válidos e têm ids de fase únicos", () => {
+    expect(MODELOS_DE_TRILHA).toHaveLength(4);
+    for (const t of MODELOS_DE_TRILHA) {
+      expect(validarTrilha(t)).toEqual([]);
+      expect(new Set(t.fases.map((f) => f.id)).size).toBe(t.fases.length);
+    }
+  });
+
+  it("aponta fase sem entregável, semanas fora da trilha e fora de ordem", () => {
+    const t = { nome: "X", duracaoSemanas: 2, fases: [
+      { id: 1, nome: "A", semanaInicio: 2, semanaFim: 3, desafios: [{ obrigatorio: true, entregavel: "ok" }] },
+      { id: 2, nome: "B", semanaInicio: 1, semanaFim: 1, desafios: [{ obrigatorio: true, entregavel: "" }] },
+    ] };
+    const p = validarTrilha(t);
+    expect(p).toContain("A: termina na semana 3, depois do fim da trilha (2).");
+    expect(p).toContain("B: diga o que a equipe entrega.");
+    expect(p).toContain("B começa antes da fase anterior.");
+  });
+
+  it("nova fase ganha id novo e começa depois da última", () => {
+    const base = { duracaoSemanas: 5, fases: [{ id: 3, semanaInicio: 1, semanaFim: 2 }] };
+    expect(novaFase(base)).toMatchObject({ id: 4, ordem: 2, semanaInicio: 3, semanaFim: 3 });
+  });
+
+  it("mover e remover mantêm os ids e renumeram a ordem", () => {
+    const t = { fases: [{ id: 1 }, { id: 2 }, { id: 3 }] };
+    expect(moverFase(t, 0, 1).fases.map((f) => [f.id, f.ordem])).toEqual([[2, 1], [1, 2], [3, 3]]);
+    expect(moverFase(t, 0, -1)).toBe(t);
+    expect(removerFase(t, 1).fases.map((f) => [f.id, f.ordem])).toEqual([[1, 1], [3, 2]]);
+  });
+
+  it("a turma guarda uma cópia independente da trilha", () => {
+    const snap = snapshotParaTurma(MODELOS_DE_TRILHA[1]);
+    expect(snap.trilhaId).toBe("hackathon-1-dia");
+    snap.trilhaSnapshot.fases[0].nome = "mudou";
+    expect(MODELOS_DE_TRILHA[1].fases[0].nome).not.toBe("mudou");
+    expect(trilhaDaTurma(snap).id).toBe("hackathon-1-dia");
+  });
+
+  it("duplicar cria uma trilha privada do professor", () => {
+    const d = duplicarTrilha(MODELOS_DE_TRILHA[2], "prof1");
+    expect(d).toMatchObject({ autorId: "prof1", visibilidade: "privada", origemId: "feira-de-ciencias-8-semanas" });
+    expect(d.id).toBeUndefined();
+  });
+
+  it("fase de trilha nova ganha formulário a partir do entregável", () => {
+    const r = roteiroDaEtapa(MODELOS_DE_TRILHA[1], 4);
+    expect(r.campos[0].rotulo).toBe("Foto ou vídeo do protótipo");
+    expect(r.intro).toBe("Construir uma versão simples que dê para mostrar.");
+  });
+});

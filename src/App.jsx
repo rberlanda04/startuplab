@@ -12,6 +12,8 @@ import EquipeOnboarding from "./pages/EquipeOnboarding";
 import EquipeDashboard from "./pages/EquipeDashboard";
 import EtapaDetail from "./pages/EtapaDetail";
 import DocumentoProjeto from "./pages/DocumentoProjeto";
+import TrilhasBiblioteca from "./pages/TrilhasBiblioteca";
+import TrilhaEditor from "./pages/TrilhaEditor";
 import DiarioBordo from "./pages/DiarioBordo";
 
 export default function App() {
@@ -46,6 +48,22 @@ export default function App() {
             }
           />
 
+          <Route
+            path="/professor/trilhas"
+            element={
+              <RequireProfessor>
+                <TrilhasBiblioteca />
+              </RequireProfessor>
+            }
+          />
+          <Route
+            path="/professor/trilhas/:trilhaId"
+            element={
+              <RequireProfessor>
+                <TrilhaEditor />
+              </RequireProfessor>
+            }
+          />
           <Route
             path="/professor/turmas/:turmaId/equipes/:equipeId/projeto"
             element={
