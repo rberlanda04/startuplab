@@ -11,6 +11,7 @@ import AlunoEntrar from "./pages/AlunoEntrar";
 import EquipeOnboarding from "./pages/EquipeOnboarding";
 import EquipeDashboard from "./pages/EquipeDashboard";
 import EtapaDetail from "./pages/EtapaDetail";
+import DocumentoProjeto from "./pages/DocumentoProjeto";
 import DiarioBordo from "./pages/DiarioBordo";
 
 export default function App() {
@@ -45,6 +46,15 @@ export default function App() {
             }
           />
 
+          <Route
+            path="/professor/turmas/:turmaId/equipes/:equipeId/projeto"
+            element={
+              <RequireProfessor>
+                <DocumentoProjeto />
+              </RequireProfessor>
+            }
+          />
+
           <Route path="/aluno" element={<AlunoEntrar />} />
           <Route
             path="/equipe/onboarding"
@@ -67,6 +77,14 @@ export default function App() {
             element={
               <RequireAluno>
                 <EtapaDetail />
+              </RequireAluno>
+            }
+          />
+          <Route
+            path="/equipe/projeto"
+            element={
+              <RequireAluno>
+                <DocumentoProjeto />
               </RequireAluno>
             }
           />

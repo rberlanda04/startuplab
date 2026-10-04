@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
 import { STATUS } from "../data/stagesData";
 import { etapasDaTrilha, trilhaDaTurma } from "../lib/trilha";
+import { progresso, roteiroDaEtapa } from "../lib/roteiro";
 import { calcularConquistas, calcularXp } from "../lib/gamification";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
@@ -53,7 +54,10 @@ export default function EquipeDashboard() {
             <span className="eyebrow">Guilda · {equipe.ods ? `ODS ${equipe.ods}` : "elemento a definir"}</span>
             <h2 style={{ marginTop: 4 }}>{equipe.nome}</h2>
           </div>
-          <Link to="/equipe/diario" className="btn btn-secondary">Grimório (diário de bordo)</Link>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Link to="/equipe/projeto" className="btn btn-secondary">Documento do projeto</Link>
+            <Link to="/equipe/diario" className="btn btn-secondary">Grimório (diário de bordo)</Link>
+          </div>
         </div>
 
         <div className="rpg-status card pixel-border">
@@ -83,6 +87,8 @@ export default function EquipeDashboard() {
             ))}
           </div>
         </div>
+
+        <ProximaMissao etapas={STAGES} entregas={entregas} limite={limite} trilha={trilha} equipe={equipe} />
 
         <p className="eyebrow pixel-font" style={{ margin: "24px 0 10px", fontSize: ".6rem", lineHeight: 1.8 }}>Mapa da jornada</p>
         <p className="muted" style={{ marginTop: 0, marginBottom: 16, fontSize: ".88rem" }}>
@@ -135,5 +141,59 @@ export default function EquipeDashboard() {
         )}
       </div>
     </>
+  );
+}
+
+// O que a equipe deve fazer agora, em uma frase e um botão. É a porta de entrada da
+// jornada: ninguém precisa adivinhar qual etapa abrir nem o que falta nela.
+function ProximaMissao({ etapas, entregas, limite, trilha, equipe }) {
+  const porEtapa = Object.fromEntries(entregas.map((e) => [e.etapaId, e]));
+  const todasConcluidas = etapas.every((e) => porEtapa[e.id]?.status === STATUS.CONCLUIDO);
+  if (todasConcluidas) {
+    return (
+      <div className="card missao">
+        <span className="eyebrow">Jornada completa</span>
+        <h3 style={{ margin: 0 }}>Vocês concluíram todas as etapas! 👑</h3>
+        <div className="missao-acoes"><Link to="/equipe/projeto" className="btn btn-primary">Ver o Documento do Projeto</Link></div>
+      </div>
+    );
+  }
+
+  const atual = etapas.find((e) => e.id === limite) || etapas[0];
+  const entrega = porEtapa[atual.id];
+  const status = entrega?.status || STATUS.A_FAZER;
+  const roteiro = roteiroDaEtapa(trilha, atual.id);
+  const prog = progresso(roteiro, entrega?.respostas || {}, { ods: equipe?.ods });
+  const n = etapas.indexOf(atual) + 1;
+
+  let titulo, texto, botao;
+  if (status === STATUS.CONCLUIDO) {
+    titulo = `${atual.nome}: aprovada!`;
+    texto = "A próxima etapa abre quando o professor liberar. Enquanto isso, escrevam o diário de bordo da semana.";
+    botao = { to: "/equipe/diario", rotulo: "Escrever no diário" };
+  } else if (status === STATUS.EM_REVISAO) {
+    titulo = `${atual.nome}: com o professor`;
+    texto = "Vocês enviaram esta etapa. Aguardem a revisão; se ele comentar, aparece aqui.";
+    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: "Ver o envio" };
+  } else if (status === STATUS.EM_ANDAMENTO) {
+    titulo = `Continuem: ${atual.nome}`;
+    texto = `${prog.prontos} de ${prog.total} itens prontos. ${prog.completo ? "Já dá para enviar!" : "Falta pouco."}`;
+    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: prog.completo ? "Revisar e enviar" : "Continuar" };
+  } else {
+    titulo = `Comecem: ${atual.nome}`;
+    texto = atual.objetivo;
+    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: "Começar a etapa" };
+  }
+
+  return (
+    <div className="card missao" style={{ marginTop: 20 }}>
+      <span className="eyebrow">Próxima missão · etapa {n} de {etapas.length}</span>
+      <h3 style={{ margin: 0 }}>{titulo}</h3>
+      <p style={{ margin: 0 }}>{texto}</p>
+      {status === STATUS.EM_ANDAMENTO && (
+        <div className="xp-bar" aria-hidden="true"><div className="xp-bar-fill" style={{ width: `${prog.total ? (prog.prontos / prog.total) * 100 : 0}%` }} /></div>
+      )}
+      <div className="missao-acoes"><Link to={botao.to} className="btn btn-primary">{botao.rotulo} →</Link></div>
+    </div>
   );
 }

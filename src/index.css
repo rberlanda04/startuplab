@@ -1012,3 +1012,87 @@ a.rpg-node:hover {
   align-items: center;
   justify-content: center;
 }
+
+/* ---- guia da etapa (roteiro: Entender → Construir → Enviar) ---- */
+.guia { padding-bottom: 120px; }
+.guia-voltar { display: inline-block; font-size: 0.85rem; color: var(--forest); text-decoration: none; margin-bottom: 14px; }
+.guia-trilho { display: flex; gap: 4px; margin-bottom: 14px; }
+.guia-trilho-ponto { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.guia-trilho-ponto.is-antes { background: var(--forest); }
+.guia-trilho-ponto.is-aqui { background: var(--gold); }
+
+.guia-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--radius); margin: 8px 0 18px; border: 1px solid; }
+.guia-aviso.is-ok { background: var(--forest-soft); border-color: var(--forest); }
+.guia-aviso.is-revisao { background: var(--review-soft); border-color: var(--review); }
+.guia-aviso.is-ajuste { background: var(--gold-soft); border-color: var(--gold); }
+
+.guia-parte { margin-top: 26px; }
+.guia-parte-titulo { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; margin: 0 0 12px; }
+.guia-parte-n { width: 28px; height: 28px; border-radius: 50%; background: var(--forest); color: #fff; display: grid; place-items: center; font-size: 0.85rem; flex: none; }
+.guia-sub { font-family: "IBM Plex Mono"; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 16px 0 6px; }
+.guia-passos { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.guia-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.92rem; }
+.guia-meta p { margin: 4px 0; }
+.guia-dica { margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; background: var(--gold-soft); font-size: 0.92rem; }
+
+.guia-form { display: grid; gap: 12px; }
+.guia-campo { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+.guia-campo.is-pronto { border-left-color: var(--forest); }
+.guia-campo-head { display: flex; gap: 10px; align-items: flex-start; }
+.guia-campo-n { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); flex: none; }
+.guia-campo.is-pronto .guia-campo-n { background: var(--forest); border-color: var(--forest); color: #fff; }
+.guia-campo-rotulo { font-weight: 600; display: block; }
+.guia-opcional { font-family: "IBM Plex Mono"; font-size: 0.65rem; text-transform: uppercase; color: var(--muted); margin-left: 8px; font-weight: 400; }
+.guia-ajuda { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+.guia-campo textarea, .guia-campo input, .guia-campo select { width: 100%; min-width: 0; }
+
+.guia-lista { display: grid; gap: 8px; }
+.guia-lista-item { display: flex; align-items: center; gap: 8px; }
+.guia-lista-n { width: 18px; text-align: right; color: var(--muted); font-size: 0.8rem; flex: none; }
+.guia-remover { background: none; border: 1px solid var(--border); border-radius: 8px; width: 36px; height: 36px; flex: none; cursor: pointer; color: var(--muted); font-size: 1.1rem; }
+.guia-add { justify-self: start; padding: 7px 12px; font-size: 0.85rem; }
+
+.guia-integrantes { display: grid; gap: 8px; }
+.guia-pessoa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: center; }
+@media (max-width: 640px) {
+  .guia-pessoa { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+  .guia-pessoa > input:nth-of-type(2) { grid-column: 1 / 3; }
+}
+.guia-papeis { font-size: 0.85rem; color: var(--muted); }
+.guia-papeis summary { cursor: pointer; color: var(--forest); }
+.guia-papeis ul { margin: 6px 0 0; padding-left: 18px; }
+
+.guia-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.guia-opcao { border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; cursor: pointer; font: inherit; font-size: 0.9rem; }
+.guia-opcao.is-on { background: var(--forest); border-color: var(--forest); color: #fff; }
+.guia-confirmacao { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.guia-confirmacao input { width: 20px; height: 20px; }
+
+.guia-falta { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--signal); }
+.guia-trancada { text-align: center; display: grid; gap: 8px; justify-items: center; }
+
+.guia-barra { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 20px rgba(20, 36, 32, 0.08); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
+.guia-barra-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+.guia-barra-txt { font-size: 0.85rem; margin-bottom: 6px; }
+.guia-barra .xp-bar { height: 10px; }
+
+/* respostas organizadas (professor e Documento do Projeto) */
+.respostas { margin: 0; display: grid; gap: 10px; }
+.resposta dt { font-family: "IBM Plex Mono"; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.resposta dd { margin: 2px 0 0; }
+.resposta ul { margin: 2px 0 0; padding-left: 18px; }
+.respostas-pessoas { list-style: none; padding-left: 0 !important; }
+
+/* próxima missão no painel da equipe */
+.missao { display: grid; gap: 10px; border: 2px solid var(--forest); background: var(--forest-soft); }
+.missao-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Documento do Projeto */
+.dossie-capa { border-top: 6px solid var(--forest); }
+.dossie-etapa { break-inside: avoid; }
+.dossie-etapa h3 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 1.05rem; }
+@media print {
+  .topbar, .no-print, .guia-barra { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; }
+}

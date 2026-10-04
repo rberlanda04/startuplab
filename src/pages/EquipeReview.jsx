@@ -15,7 +15,10 @@ import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
 import { STATUS } from "../data/stagesData";
-import { etapasDaTurma, idEntrega } from "../lib/trilha";
+import { etapasDaTrilha, idEntrega, trilhaDaTurma } from "../lib/trilha";
+import { roteiroDaEtapa } from "../lib/roteiro";
+import RespostasView from "../components/RespostasView";
+import { Link } from "react-router-dom";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
 import StatusPill from "../components/StatusPill";
@@ -26,7 +29,8 @@ export default function EquipeReview() {
   const etapaAlvo = Number(searchParams.get("etapa")) || null;
   const { data: equipe, loading: equipeLoading } = useDocument(["equipes", equipeId]);
   const { data: turma } = useDocument(["turmas", turmaId]);
-  const STAGES = useMemo(() => etapasDaTurma(turma), [turma]);
+  const trilha = useMemo(() => trilhaDaTurma(turma), [turma]);
+  const STAGES = useMemo(() => etapasDaTrilha(trilha), [trilha]);
   const { data: entregas } = useCollectionQuery(
     () => query(collection(db, "entregas"), where("equipeId", "==", equipeId)),
     [equipeId]
@@ -50,7 +54,10 @@ export default function EquipeReview() {
       <Topbar subtitle={equipe.nome} />
       <div className="page">
         <span className="eyebrow">Equipe</span>
-        <h2 style={{ marginTop: 4 }}>{equipe.nome}</h2>
+        <div className="head-row">
+          <h2 style={{ marginTop: 4 }}>{equipe.nome}</h2>
+          <Link to={`/professor/turmas/${turmaId}/equipes/${equipeId}/projeto`} className="btn btn-secondary">Documento do projeto</Link>
+        </div>
         <p className="muted">
           Integrantes: {equipe.integrantes?.map((i) => i.nome).join(", ") || "—"}
           {equipe.ods ? ` · ODS ${equipe.ods}` : ""} · etapa atual: {equipe.etapaAtual || 1}
@@ -70,6 +77,7 @@ export default function EquipeReview() {
               entrega={entregaByEtapa[stage.id]}
               autoAbrir={stage.id === etapaAlvo}
               ultimaEtapaId={STAGES[STAGES.length - 1].id}
+              roteiro={roteiroDaEtapa(trilha, stage.id)}
             />
           ))}
         </div>
@@ -96,7 +104,7 @@ export default function EquipeReview() {
   );
 }
 
-function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir, ultimaEtapaId }) {
+function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir, ultimaEtapaId, roteiro }) {
   const { profile } = useAuth();
   const [open, setOpen] = useState(autoAbrir);
   const [nota, setNota] = useState(entrega?.nota ?? "");
@@ -180,13 +188,30 @@ function EntregaCard({ stage, equipeId, turmaId, equipe, entrega, autoAbrir, ult
 
       {open && (
         <div style={{ marginTop: 16 }}>
-          {entrega?.texto && <p style={{ whiteSpace: "pre-wrap" }}>{entrega.texto}</p>}
-          {entrega?.link && (
-            <p>
-              <a href={entrega.link} target="_blank" rel="noreferrer">{entrega.link}</a>
-            </p>
+          {entrega ? (
+            <div style={{ marginBottom: 14 }}>
+              <RespostasView roteiro={roteiro} entrega={entrega} equipe={equipe} />
+            </div>
+          ) : (
+            <p className="muted">A equipe ainda não iniciou esta etapa.</p>
           )}
-          {!entrega && <p className="muted">A equipe ainda não iniciou esta etapa.</p>}
+
+          {status === STATUS.EM_REVISAO && (
+            <div className="guia-aviso is-revisao" style={{ marginTop: 0 }}>
+              <div>A equipe enviou esta etapa. Aprove ou peça ajustes com um comentário abaixo.</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="btn btn-primary" onClick={() => handleStatusChange(STATUS.CONCLUIDO)}>Aprovar</button>
+                <button
+                  className="btn btn-secondary"
+                  disabled={!comentario.trim()}
+                  title={comentario.trim() ? "" : "Escreva o que ajustar no campo de feedback"}
+                  onClick={async () => { await handleStatusChange(STATUS.EM_ANDAMENTO); await handleComentario({ preventDefault() {} }); }}
+                >
+                  Pedir ajustes
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-2" style={{ marginBottom: 8 }}>
             <div className="field">
