@@ -13,6 +13,8 @@ import Loading from "../components/Loading";
 import StatusPill from "../components/StatusPill";
 import FormularioEtapa from "../components/FormularioEtapa";
 import RespostasView from "../components/RespostasView";
+import PixelSprite from "../components/PixelSprite";
+import { Celebracao, FalaCoruja } from "../components/Jogo";
 
 const ESPERA_AUTOSAVE_MS = 1200;
 
@@ -44,6 +46,7 @@ export default function EtapaDetail() {
   const [salvamento, setSalvamento] = useState("ocioso"); // ocioso | salvando | salvo | erro
   const [enviando, setEnviando] = useState(false);
   const [comentario, setComentario] = useState("");
+  const [celebrar, setCelebrar] = useState(null);
   const carregadoDe = useRef(null);
 
   // Carrega as respostas uma vez por etapa. Depois disso o estado local manda: o eco do
@@ -82,6 +85,24 @@ export default function EtapaDetail() {
     );
   }
 
+  // Troféu na primeira vez que a equipe abre uma etapa já aprovada.
+  useEffect(() => {
+    if (!entregaId || entrega?.status !== STATUS.CONCLUIDO) return;
+    const chave = `estufa:trofeu:${entregaId}`;
+    try {
+      if (localStorage.getItem(chave)) return;
+      localStorage.setItem(chave, "1");
+    } catch {
+      return;
+    }
+    setCelebrar({
+      sprite: "trofeu",
+      titulo: "Missão cumprida!",
+      texto: `O professor aprovou esta etapa. +${stage?.xp ?? 100} XP para a guilda!`,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entregaId, entrega?.status]);
+
   // Autosave do rascunho
   useEffect(() => {
     if (!sujo || somenteLeitura || !equipe) return;
@@ -105,17 +126,17 @@ export default function EtapaDetail() {
   const limite = Math.min(equipe.etapaAtual || 1, turma?.tetoEtapa || etapas.length);
   if (stage.id > limite) {
     return (
-      <>
+      <div className="jogo">
         <Topbar subtitle={stage.nome} />
         <div className="page" style={{ maxWidth: 640 }}>
           <div className="card guia-trancada">
-            <span style={{ fontSize: "2rem" }} aria-hidden="true">🔒</span>
+            <PixelSprite nome="cadeado" tamanho={48} />
             <h3>Esta etapa ainda está trancada</h3>
             <p className="muted">Ela abre quando o professor aprovar a etapa anterior. Continue de onde vocês pararam.</p>
             <Link to={`/equipe/etapas/${limite}`} className="btn btn-primary">Ir para a etapa atual</Link>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -131,6 +152,11 @@ export default function EtapaDetail() {
     try {
       await gravar(STATUS.EM_REVISAO);
       setSujo(false);
+      setCelebrar({
+        sprite: "bau",
+        titulo: "Missão enviada!",
+        texto: "A Coruja levou o pergaminho até o professor. Quando ele aprovar, a guilda ganha o XP e a próxima etapa abre.",
+      });
     } finally {
       setEnviando(false);
     }
@@ -164,18 +190,20 @@ export default function EtapaDetail() {
   const legado = entrega && !entrega.respostas && (entrega.texto || entrega.link);
 
   return (
-    <>
+    <div className="jogo">
       <Topbar subtitle={stage.nome} />
       <div className="page guia" style={{ maxWidth: 760 }}>
-        <Link to="/equipe" className="guia-voltar">← Mapa da jornada</Link>
+        <Link to="/equipe" className="guia-voltar px-placa">← Mapa da jornada</Link>
         <div className="guia-trilho" aria-hidden="true">
           {etapas.map((e, i) => (
             <span key={e.id} className={`guia-trilho-ponto ${i < indice ? "is-antes" : ""} ${i === indice ? "is-aqui" : ""}`} />
           ))}
         </div>
-        <span className="eyebrow mono">Etapa {indice + 1} de {etapas.length} · {stage.semana}</span>
-        <div className="head-row">
-          <h2 style={{ marginTop: 4 }}>{stage.nome}</h2>
+        <div className="px-placa" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
+          <div>
+            <span className="eyebrow">Missão {indice + 1} de {etapas.length} · {stage.semana}</span>
+            <h2 style={{ margin: "2px 0 0" }}>{stage.nome}</h2>
+          </div>
           <StatusPill status={status} />
         </div>
 
@@ -207,7 +235,7 @@ export default function EtapaDetail() {
 
         <section className="guia-parte">
           <h3 className="guia-parte-titulo"><span className="guia-parte-n">1</span> Entender</h3>
-          <div className="card">
+          <FalaCoruja>
             <p style={{ marginTop: 0 }}>{roteiro.intro || stage.objetivo}</p>
             {roteiro.passos.length > 0 && (
               <>
@@ -222,7 +250,10 @@ export default function EtapaDetail() {
               <p><strong>O professor avalia:</strong> {stage.avaliacao}</p>
             </div>
             {roteiro.dica && <p className="guia-dica"><span aria-hidden="true">💡</span> {roteiro.dica}</p>}
-          </div>
+            <p className="missao-recompensa" style={{ margin: "12px 0 0" }}>
+              <PixelSprite nome="estrela" tamanho={22} /> Recompensa: {stage.xp} XP quando o professor aprovar
+            </p>
+          </FalaCoruja>
         </section>
 
         <section className="guia-parte">
@@ -261,7 +292,7 @@ export default function EtapaDetail() {
         </section>
 
         <hr className="divider" />
-        <h4 id="conversa">Conversa com o professor</h4>
+        <h4 id="conversa" className="titulo-claro">Conversa com o professor</h4>
         <div className="thread">
           {feedbacks.map((f) => (
             <div key={f.id} className={`thread-item ${f.papel === "professor" ? "from-professor" : ""}`}>
@@ -288,7 +319,12 @@ export default function EtapaDetail() {
           <div className="guia-barra-in">
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="guia-barra-txt">
-                <strong>{prog.prontos} de {prog.total}</strong> prontos
+                <span className="moedas" aria-hidden="true">
+                  {Array.from({ length: prog.total }, (_, i) => (
+                    <PixelSprite key={i} nome={i < prog.prontos ? "moeda" : "moedaVazia"} tamanho={16} />
+                  ))}
+                </span>
+                <strong>{prog.prontos} de {prog.total}</strong> objetivos
                 <span className="muted" aria-live="polite">
                   {salvamento === "salvando" && " · salvando…"}
                   {salvamento === "salvo" && " · rascunho salvo"}
@@ -305,6 +341,7 @@ export default function EtapaDetail() {
           </div>
         </div>
       )}
-    </>
+      <Celebracao aberta={Boolean(celebrar)} {...(celebrar || {})} onFechar={() => setCelebrar(null)} />
+    </div>
   );
 }

@@ -11,6 +11,8 @@ import { calcularConquistas, calcularXp } from "../lib/gamification";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
 import AvatarUpload from "../components/AvatarUpload";
+import PixelSprite from "../components/PixelSprite";
+import { FalaCoruja } from "../components/Jogo";
 
 export default function EquipeDashboard() {
   const { profile } = useAuth();
@@ -45,22 +47,24 @@ export default function EquipeDashboard() {
   const limite = Math.min(etapaAtual, teto);
   const xpPct = Math.round((xp.xpNoNivel / xp.xpParaProximoNivel) * 100);
 
+  const moedas = STAGES.filter((s) => statusByEtapa[s.id] === STATUS.CONCLUIDO).length;
+
   return (
-    <>
+    <div className="jogo">
       <Topbar subtitle={turma?.nome} />
-      <div className="page">
-        <div className="head-row">
+      <div className="page" style={{ maxWidth: 900 }}>
+        <div className="px-placa" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
           <div>
             <span className="eyebrow">Guilda · {equipe.ods ? `ODS ${equipe.ods}` : "elemento a definir"}</span>
-            <h2 style={{ marginTop: 4 }}>{equipe.nome}</h2>
+            <h2 style={{ margin: "2px 0 0" }}>{equipe.nome}</h2>
           </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Link to="/equipe/projeto" className="btn btn-secondary">Documento do projeto</Link>
-            <Link to="/equipe/diario" className="btn btn-secondary">Grimório (diário de bordo)</Link>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <Link to="/equipe/projeto" className="btn btn-secondary">📜 Documento do projeto</Link>
+            <Link to="/equipe/diario" className="btn btn-secondary">📖 Grimório</Link>
           </div>
         </div>
 
-        <div className="rpg-status card pixel-border">
+        <div className="rpg-status card">
           <AvatarUpload equipeId={profile.equipeId} avatarUrl={equipe.avatarUrl} editavel />
           <div className="rpg-level-badge">
             <span className="n">{xp.nivel}</span>
@@ -68,11 +72,14 @@ export default function EquipeDashboard() {
           </div>
           <div style={{ flex: 1, minWidth: 180 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span className="mono muted" style={{ fontSize: ".72rem" }}>EXPERIÊNCIA</span>
-              <span className="mono muted" style={{ fontSize: ".72rem" }}>{xp.xpNoNivel}/{xp.xpParaProximoNivel} XP</span>
+              <span className="eyebrow">Experiência</span>
+              <span className="eyebrow">{xp.xpNoNivel}/{xp.xpParaProximoNivel} XP</span>
             </div>
             <div className="xp-bar">
               <div className="xp-bar-fill" style={{ width: `${xpPct}%` }} />
+            </div>
+            <div className="missao-recompensa" style={{ marginTop: 8 }}>
+              <PixelSprite nome="moeda" tamanho={18} /> {moedas} de {STAGES.length} missões cumpridas
             </div>
           </div>
           <div className="rpg-badges">
@@ -80,7 +87,7 @@ export default function EquipeDashboard() {
               <span
                 key={c.id}
                 className={`rpg-badge ${c.conquistada ? "is-earned" : ""}`}
-                title={`${c.nome} — ${c.descricao}${c.conquistada ? "" : " (ainda não conquistada)"}`}
+                title={`${c.nome}: ${c.descricao}${c.conquistada ? "" : " (ainda não conquistada)"}`}
               >
                 {c.icone}
               </span>
@@ -88,74 +95,60 @@ export default function EquipeDashboard() {
           </div>
         </div>
 
-        <ProximaMissao etapas={STAGES} entregas={entregas} limite={limite} trilha={trilha} equipe={equipe} />
+        <div style={{ marginTop: 18 }}>
+          <ProximaMissao etapas={STAGES} entregas={entregas} limite={limite} trilha={trilha} equipe={equipe} />
+        </div>
 
-        <p className="eyebrow pixel-font" style={{ margin: "24px 0 10px", fontSize: ".6rem", lineHeight: 1.8 }}>Mapa da jornada</p>
-        <p className="muted" style={{ marginTop: 0, marginBottom: 16, fontSize: ".88rem" }}>
-          Cada território é uma etapa da metodologia. Conclua a atual para avançar pela trilha.
-        </p>
-
-        <div className="rpg-map">
-          {STAGES.map((stage) => {
+        <h3 className="titulo-claro" style={{ margin: "22px 4px 10px" }}>Mapa da jornada</h3>
+        <div className="mundo">
+          {STAGES.map((stage, i) => {
             const status = statusByEtapa[stage.id] || STATUS.A_FAZER;
             const locked = stage.id > limite;
-            const isCurrent = stage.id === limite && status !== STATUS.CONCLUIDO;
             const isDone = status === STATUS.CONCLUIDO;
-
-            const nodeClass = [
-              "rpg-node-badge",
-              isDone ? "is-done" : "",
-              isCurrent ? "is-current" : "",
-              locked ? "is-locked" : "",
-              !locked && status === STATUS.EM_REVISAO ? "is-review" : "",
-            ].join(" ");
-
+            const isCurrent = stage.id === limite && !isDone;
+            const classe = ["mundo-no", isDone && "is-done", isCurrent && "is-current", locked && "is-locked", !locked && status === STATUS.EM_REVISAO && "is-review"].filter(Boolean).join(" ");
             const inner = (
               <>
-                <div className={nodeClass}>
-                  {isDone ? "✓" : locked ? "🔒" : String(stage.id).padStart(2, "0")}
-                </div>
-                <div className="rpg-node-body">
-                  {isCurrent && <span className="rpg-here">Você está aqui</span>}
-                  <span className="mono muted" style={{ fontSize: ".68rem" }}>{stage.semana}</span>
-                  <strong style={{ display: "block", fontSize: "1rem" }}>{stage.nome}</strong>
-                  <span className="muted" style={{ fontSize: ".82rem" }}>{stage.objetivo}</span>
-                </div>
+                {isCurrent && <span className="mundo-aqui"><PixelSprite nome="bandeira" tamanho={26} titulo="Vocês estão aqui" /></span>}
+                <span className="num">{isDone ? <PixelSprite nome="estrela" tamanho={24} /> : locked ? <PixelSprite nome="cadeado" tamanho={22} /> : String(i + 1).padStart(2, "0")}</span>
+                <span style={{ minWidth: 0 }}>
+                  <strong>{stage.nome}</strong>
+                  <span className="sub">{stage.semana}{status === STATUS.EM_REVISAO ? " · com o professor" : isDone ? " · cumprida" : ""}</span>
+                </span>
               </>
             );
-
-            return locked ? (
-              <div key={stage.id} className="rpg-node is-locked">{inner}</div>
-            ) : (
-              <Link key={stage.id} to={`/equipe/etapas/${stage.id}`} className="rpg-node">
-                {inner}
-              </Link>
+            return (
+              <div key={stage.id} className="mundo-linha">
+                {locked ? (
+                  <div className={classe} aria-label={`${stage.nome}: trancada`}>{inner}</div>
+                ) : (
+                  <Link to={`/equipe/etapas/${stage.id}`} className={classe}>{inner}</Link>
+                )}
+              </div>
             );
           })}
         </div>
 
         {teto < STAGES.length && (
-          <p className="muted" style={{ marginTop: 12, fontSize: ".85rem" }}>
+          <p className="px-placa" style={{ marginTop: 14, fontSize: ".9rem" }}>
             O mestre (professor) liberou o reino até a etapa {teto} por enquanto.
           </p>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
-// O que a equipe deve fazer agora, em uma frase e um botão. É a porta de entrada da
-// jornada: ninguém precisa adivinhar qual etapa abrir nem o que falta nela.
+// O que a equipe deve fazer agora, dito pela Coruja-guia com um botão. É a porta de
+// entrada da jornada: ninguém precisa adivinhar qual etapa abrir nem o que falta nela.
 function ProximaMissao({ etapas, entregas, limite, trilha, equipe }) {
   const porEtapa = Object.fromEntries(entregas.map((e) => [e.etapaId, e]));
   const todasConcluidas = etapas.every((e) => porEtapa[e.id]?.status === STATUS.CONCLUIDO);
   if (todasConcluidas) {
     return (
-      <div className="card missao">
-        <span className="eyebrow">Jornada completa</span>
-        <h3 style={{ margin: 0 }}>Vocês concluíram todas as etapas! 👑</h3>
-        <div className="missao-acoes"><Link to="/equipe/projeto" className="btn btn-primary">Ver o Documento do Projeto</Link></div>
-      </div>
+      <FalaCoruja acao={<Link to="/equipe/projeto" className="btn btn-primary">Ver o Documento do Projeto</Link>}>
+        <p><strong>Lendário!</strong> Vocês cumpriram todas as missões da jornada. 👑</p>
+      </FalaCoruja>
     );
   }
 
@@ -166,34 +159,38 @@ function ProximaMissao({ etapas, entregas, limite, trilha, equipe }) {
   const prog = progresso(roteiro, entrega?.respostas || {}, { ods: equipe?.ods });
   const n = etapas.indexOf(atual) + 1;
 
-  let titulo, texto, botao;
+  let fala, botao;
   if (status === STATUS.CONCLUIDO) {
-    titulo = `${atual.nome}: aprovada!`;
-    texto = "A próxima etapa abre quando o professor liberar. Enquanto isso, escrevam o diário de bordo da semana.";
-    botao = { to: "/equipe/diario", rotulo: "Escrever no diário" };
+    fala = <>A missão <strong>{atual.nome}</strong> foi cumprida! A próxima abre quando o professor liberar. Enquanto isso, que tal escrever no grimório o que a guilda fez esta semana?</>;
+    botao = { to: "/equipe/diario", rotulo: "Escrever no grimório" };
   } else if (status === STATUS.EM_REVISAO) {
-    titulo = `${atual.nome}: com o professor`;
-    texto = "Vocês enviaram esta etapa. Aguardem a revisão; se ele comentar, aparece aqui.";
+    fala = <>Levei o pergaminho da missão <strong>{atual.nome}</strong> ao professor. Agora é esperar a resposta. Se ele comentar algo, eu aviso aqui.</>;
     botao = { to: `/equipe/etapas/${atual.id}`, rotulo: "Ver o envio" };
   } else if (status === STATUS.EM_ANDAMENTO) {
-    titulo = `Continuem: ${atual.nome}`;
-    texto = `${prog.prontos} de ${prog.total} itens prontos. ${prog.completo ? "Já dá para enviar!" : "Falta pouco."}`;
-    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: prog.completo ? "Revisar e enviar" : "Continuar" };
+    fala = <>Vocês estão no meio da missão <strong>{atual.nome}</strong>: {prog.prontos} de {prog.total} objetivos cumpridos. {prog.completo ? "Já dá para enviar!" : "Falta pouco, guilda!"}</>;
+    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: prog.completo ? "Revisar e enviar" : "Continuar a missão" };
   } else {
-    titulo = `Comecem: ${atual.nome}`;
-    texto = atual.objetivo;
-    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: "Começar a etapa" };
+    fala = <>Nova missão: <strong>{atual.nome}</strong>. {atual.objetivo}</>;
+    botao = { to: `/equipe/etapas/${atual.id}`, rotulo: "Aceitar a missão" };
   }
 
   return (
-    <div className="card missao" style={{ marginTop: 20 }}>
-      <span className="eyebrow">Próxima missão · etapa {n} de {etapas.length}</span>
-      <h3 style={{ margin: 0 }}>{titulo}</h3>
-      <p style={{ margin: 0 }}>{texto}</p>
-      {status === STATUS.EM_ANDAMENTO && (
-        <div className="xp-bar" aria-hidden="true"><div className="xp-bar-fill" style={{ width: `${prog.total ? (prog.prontos / prog.total) * 100 : 0}%` }} /></div>
-      )}
-      <div className="missao-acoes"><Link to={botao.to} className="btn btn-primary">{botao.rotulo} →</Link></div>
-    </div>
+    <FalaCoruja
+      titulo={`Coruja-guia · missão ${n} de ${etapas.length}`}
+      acao={
+        <>
+          <Link to={botao.to} className="btn btn-primary">{botao.rotulo} →</Link>
+          {status === STATUS.EM_ANDAMENTO && (
+            <span className="moedas" aria-hidden="true">
+              {Array.from({ length: prog.total }, (_, i) => (
+                <PixelSprite key={i} nome={i < prog.prontos ? "moeda" : "moedaVazia"} tamanho={18} />
+              ))}
+            </span>
+          )}
+        </>
+      }
+    >
+      <p>{fala}</p>
+    </FalaCoruja>
   );
 }

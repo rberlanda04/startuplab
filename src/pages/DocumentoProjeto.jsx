@@ -43,7 +43,7 @@ export default function DocumentoProjeto() {
   const voltar = role === "professor" ? `/professor/turmas/${equipe.turmaId}/equipes/${equipeId}` : "/equipe";
 
   return (
-    <>
+    <div className={role === "professor" ? undefined : "jogo"}>
       <Topbar subtitle="Documento do projeto" />
       <div className="page" style={{ maxWidth: 820 }}>
         <div className="no-print" style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
@@ -84,6 +84,6 @@ export default function DocumentoProjeto() {
           </section>
         ))}
       </div>
-    </>
+    </div>
   );
 }

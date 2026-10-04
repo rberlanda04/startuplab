@@ -4,6 +4,8 @@ import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useCollectionQuery, useDocument } from "../hooks/useFirestore";
 import { totalSemanas, trilhaDaTurma } from "../lib/trilha";
+import { Link } from "react-router-dom";
+import { FalaCoruja } from "../components/Jogo";
 import Topbar from "../components/Topbar";
 import Loading from "../components/Loading";
 
@@ -54,14 +56,13 @@ export default function DiarioBordo() {
   if (equipeLoading) return <Loading />;
 
   return (
-    <>
+    <div className="jogo">
       <Topbar subtitle="diário de bordo" />
       <div className="page" style={{ maxWidth: 640 }}>
-        <span className="eyebrow">Transversal · toda semana</span>
-        <h2 style={{ marginTop: 4 }}>Diário de bordo</h2>
-        <p className="muted">
-          Um registro curto por semana: o que a equipe fez, o que travou e o que foi decidido.
-        </p>
+        <Link to="/equipe" className="guia-voltar px-placa">← Mapa da jornada</Link>
+        <FalaCoruja titulo="Grimório da guilda">
+          <p>Um registro curto por semana: o que a equipe fez, o que travou e o que foi decidido. Cada página escrita vale XP!</p>
+        </FalaCoruja>
 
         <form onSubmit={handleSubmit} className="card" style={{ marginBottom: 28 }}>
           <div className="field">
@@ -101,6 +102,6 @@ export default function DiarioBordo() {
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }

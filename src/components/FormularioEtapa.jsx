@@ -3,6 +3,7 @@ import { db } from "../firebase";
 import { ODS, PILARES } from "../data/odsData";
 import { PAPEIS } from "../data/roteiros";
 import { campoPronto } from "../lib/roteiro";
+import PixelSprite from "./PixelSprite";
 
 // Formulário guiado de uma etapa: um bloco por campo do roteiro, com rótulo, ajuda,
 // exemplo e um selo de "pronto" quando o campo atinge o mínimo pedido.
@@ -16,7 +17,9 @@ export default function FormularioEtapa({ roteiro, respostas, onChange, disabled
         return (
           <section key={campo.id} className={`guia-campo ${pronto ? "is-pronto" : ""}`}>
             <div className="guia-campo-head">
-              <span className="guia-campo-n" aria-hidden="true">{pronto ? "✓" : i + 1}</span>
+              <span className="guia-campo-n" aria-hidden="true">
+                {pronto ? <PixelSprite nome="moeda" tamanho={24} /> : i + 1}
+              </span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <label className="guia-campo-rotulo" htmlFor={`campo-${campo.id}`}>
                   {campo.rotulo}

@@ -1,0 +1,182 @@
+/* =====================================================================
+   MODO JOGO (pixel art): telas dos alunos. Tudo fica sob .jogo para não
+   mexer nas telas do professor. O texto corrido continua em IBM Plex Sans,
+   que se lê bem; a fonte pixel vai em títulos, botões e números.
+   ===================================================================== */
+.jogo {
+  --px-ink: #2b1d0e;
+  --px-papel: #fdf6e3;
+  --px-papel-2: #f3e6c4;
+  --px-grama: #5fae5a;
+  --px-grama-2: #4b9548;
+  --px-ceu: #bfe6f3;
+  --px-ouro: #f6c344;
+  --px-madeira: #8b5a2b;
+  --px-ok: #e6f4dc;
+  --px-atual: #fff3c4;
+  --px-erro: #b3261e;
+  min-height: 100vh;
+  background-color: var(--px-grama);
+  background-image:
+    linear-gradient(45deg, var(--px-grama-2) 25%, transparent 25%, transparent 75%, var(--px-grama-2) 75%),
+    linear-gradient(45deg, var(--px-grama-2) 25%, transparent 25%, transparent 75%, var(--px-grama-2) 75%);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+}
+@media (prefers-color-scheme: dark) {
+  .jogo {
+    --px-ink: #050806;
+    --px-papel: #23302a;
+    --px-papel-2: #2c3b33;
+    --px-grama: #1d3a26;
+    --px-grama-2: #18311f;
+    --px-ceu: #142a33;
+    --px-ok: #20402b;
+    --px-atual: #3a3415;
+    --px-erro: #ff8a80;
+  }
+}
+
+.jogo .topbar { background: var(--px-madeira); border-bottom: 4px solid var(--px-ink); }
+.jogo .topbar .brand span,
+.jogo .topbar .muted,
+.jogo .topbar a,
+.jogo .topbar button { color: #fff; }
+.jogo .topbar .brand span { font-family: "Jersey 10", "Press Start 2P", monospace; font-size: 1.7rem; font-weight: 400; }
+
+.jogo h1, .jogo h2, .jogo h3, .jogo h4, .px-titulo {
+  font-family: "Jersey 10", "Press Start 2P", monospace;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+.jogo h2 { font-size: 2rem; line-height: 1.05; }
+.jogo h3 { font-size: 1.5rem; }
+.jogo .eyebrow { font-family: "Jersey 10", monospace; letter-spacing: 0.06em; font-size: 1.05rem; font-weight: 400; color: var(--ink); }
+
+/* caixa pixelada: borda de 4px feita com sombras, cantos "mordidos", sem raio */
+.px-box,
+.jogo .card {
+  background: var(--px-papel);
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    0 -4px 0 0 var(--px-ink),
+    0 4px 0 0 var(--px-ink),
+    -4px 0 0 0 var(--px-ink),
+    4px 0 0 0 var(--px-ink),
+    0 10px 0 0 rgba(0, 0, 0, 0.22);
+  margin: 4px;
+}
+.px-placa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--px-papel);
+  color: var(--ink);
+  padding: 4px 10px;
+  box-shadow: 0 0 0 4px var(--px-ink);
+  margin: 4px 4px 12px;
+}
+.px-placa h2 { margin: 0; }
+
+/* botões de jogo: afundam ao apertar */
+.jogo .btn {
+  font-family: "Jersey 10", monospace;
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 3px var(--px-ink), 0 6px 0 3px var(--px-ink);
+  transform: translateY(0);
+  margin: 3px 3px 9px;
+  text-decoration: none;
+}
+.jogo .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 3px var(--px-ink), 0 2px 0 3px var(--px-ink); }
+.jogo .btn-primary { background: var(--px-grama-2); color: #fff; }
+.jogo .btn-secondary { background: var(--px-papel); color: var(--ink); }
+.jogo .btn:disabled { background: #8d979e; color: #fff; opacity: 1; }
+
+.jogo input, .jogo select, .jogo textarea { border-radius: 0; border: 2px solid var(--px-ink); }
+.jogo .status-pill { border-radius: 0; font-family: "Jersey 10", monospace; font-size: 1rem; font-weight: 400; box-shadow: 0 0 0 2px var(--px-ink); }
+.jogo .guia-voltar { color: var(--ink); text-decoration: none; }
+
+/* NPC: Coruja-guia */
+.npc { display: flex; gap: 16px; align-items: flex-start; }
+.npc-retrato { flex: none; width: 76px; height: 76px; display: grid; place-items: center; background: var(--px-ceu); box-shadow: 0 0 0 4px var(--px-ink); margin: 4px; }
+.npc-fala { position: relative; flex: 1; min-width: 0; background: var(--px-papel); color: var(--ink); box-shadow: 0 0 0 4px var(--px-ink), 0 10px 0 4px rgba(0, 0, 0, 0.22); padding: 12px 14px; margin: 4px; }
+.npc-fala::before { content: ""; position: absolute; left: -20px; top: 22px; border: 8px solid transparent; border-right-color: var(--px-ink); }
+.npc-nome { display: inline-block; font-family: "Jersey 10", monospace; font-size: 1.2rem; font-weight: 400; background: var(--px-ouro); color: #2b1d0e; padding: 0 8px; box-shadow: 0 0 0 2px var(--px-ink); margin-bottom: 8px; }
+.npc-texto p:last-child { margin-bottom: 0; }
+.npc-acao { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (max-width: 520px) {
+  .npc { gap: 12px; }
+  .npc-retrato { width: 56px; height: 56px; }
+  .npc-retrato svg { width: 40px; height: 40px; }
+}
+
+/* objetivos da missão (campos do formulário) */
+.jogo .guia-campo { background: var(--px-papel); border: 0; border-radius: 0; box-shadow: 0 0 0 4px var(--px-ink); margin: 4px; }
+.jogo .guia-campo.is-pronto { background: var(--px-ok); }
+.jogo .guia-campo-n { border-radius: 0; border: 0; background: transparent; width: 26px; height: 26px; }
+.jogo .guia-campo.is-pronto .guia-campo-n { background: transparent; }
+.jogo .guia-campo-rotulo { font-family: "Jersey 10", monospace; font-size: 1.4rem; font-weight: 400; line-height: 1.1; }
+.jogo .guia-parte-titulo { font-size: 1.8rem; font-weight: 400; color: #fff; text-shadow: 2px 2px 0 var(--px-ink), -1px -1px 0 var(--px-ink); }
+.jogo .guia-parte-n { border-radius: 0; background: var(--px-ouro); color: #2b1d0e; box-shadow: 0 0 0 3px var(--px-ink); font-family: "Press Start 2P", monospace; font-size: 0.7rem; text-shadow: none; }
+.jogo .guia-opcao { border-radius: 0; box-shadow: 0 0 0 2px var(--px-ink); border: 0; font-family: "Jersey 10", monospace; font-size: 1.2rem; margin: 2px; }
+.jogo .guia-opcao.is-on { background: var(--px-grama-2); }
+.jogo .guia-remover { border-radius: 0; border: 2px solid var(--px-ink); }
+.jogo .guia-dica { border-radius: 0; background: var(--px-ouro); color: #2b1d0e; box-shadow: 0 0 0 3px var(--px-ink); }
+.jogo .guia-trilho { gap: 2px; background: var(--px-ink); padding: 3px; margin: 4px 4px 12px; }
+.jogo .guia-trilho-ponto { border-radius: 0; height: 10px; background: #575757; }
+.jogo .guia-trilho-ponto.is-antes { background: var(--px-grama); }
+.jogo .guia-trilho-ponto.is-aqui { background: var(--px-ouro); }
+.jogo .guia-aviso { border-radius: 0; border: 0; box-shadow: 0 0 0 4px var(--px-ink); margin: 12px 4px 20px; color: var(--ink); }
+.jogo .guia-falta { color: var(--px-erro); }
+.jogo .guia-meta { border-top: 2px dashed var(--px-ink); }
+.jogo .thread-item { border-radius: 0; }
+.jogo .titulo-claro { color: #fff; text-shadow: 2px 2px 0 var(--px-ink); }
+.jogo .divider { border-color: transparent; }
+
+.missao-recompensa { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: "Jersey 10", monospace; font-size: 1.2rem; }
+.moedas { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.jogo .guia-barra { background: var(--px-madeira); border-top: 4px solid var(--px-ink); color: #fff; }
+.jogo .guia-barra .muted { color: #f3e6c4; }
+.jogo .guia-barra-txt { font-family: "Jersey 10", monospace; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* HUD e mapa do mundo */
+.jogo .rpg-status { background: var(--px-papel); }
+.jogo .rpg-badge, .jogo .rpg-level-badge, .jogo .avatar-frame { border-radius: 0; }
+.mundo { position: relative; display: grid; gap: 4px; padding: 22px 10px 10px; background: var(--px-ceu); box-shadow: 0 0 0 4px var(--px-ink); margin: 4px; }
+.mundo-linha { display: flex; }
+.mundo-linha:nth-child(even) { justify-content: flex-end; }
+.mundo-no { display: flex; align-items: center; gap: 12px; width: min(100%, 440px); text-decoration: none; color: var(--ink); background: var(--px-papel); padding: 10px 12px; box-shadow: 0 0 0 4px var(--px-ink), 0 10px 0 4px rgba(0, 0, 0, 0.22); margin: 6px 6px 16px; position: relative; }
+a.mundo-no:hover { transform: translateY(-2px); }
+.mundo-no.is-locked { filter: grayscale(1); opacity: 0.7; }
+.mundo-no.is-current { background: var(--px-atual); }
+.mundo-no .num { font-family: "Press Start 2P", monospace; font-size: 0.7rem; width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: var(--px-papel-2); box-shadow: 0 0 0 3px var(--px-ink); color: var(--ink); }
+.mundo-no.is-done .num { background: var(--px-grama); color: #fff; }
+.mundo-no.is-current .num { background: var(--px-ouro); color: #2b1d0e; animation: rpg-pulse 1.4s steps(2) infinite; }
+.mundo-no.is-review .num { background: var(--px-ceu); }
+.mundo-no strong { font-family: "Jersey 10", monospace; font-size: 1.45rem; font-weight: 400; display: block; line-height: 1.05; }
+.mundo-no .sub { font-size: 0.8rem; color: var(--muted); display: block; }
+.mundo-aqui { position: absolute; top: 8px; right: 10px; }
+
+/* comemoração */
+.celebra { position: fixed; inset: 0; background: rgba(10, 14, 12, 0.72); display: grid; place-items: center; z-index: 100; padding: 16px; overflow: hidden; }
+.celebra-caixa { max-width: 380px; width: 100%; text-align: center; padding: 22px 20px 12px; display: grid; justify-items: center; gap: 4px; animation: celebra-entra 0.4s steps(4); }
+.celebra-caixa h2 { margin: 6px 0 0; }
+.celebra-sprite { animation: celebra-pula 0.8s steps(2) infinite; }
+@keyframes celebra-entra { from { transform: scale(0.4); } to { transform: scale(1); } }
+@keyframes celebra-pula { 50% { transform: translateY(-6px); } }
+.confete i { position: absolute; top: -12px; width: 10px; height: 10px; animation: confete-cai linear infinite; }
+@keyframes confete-cai { to { transform: translateY(105vh) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .celebra-caixa, .celebra-sprite, .confete i, .mundo-no.is-current .num { animation: none; }
+  .confete { display: none; }
+}
+@media print {
+  .jogo { background: #fff; }
+}
